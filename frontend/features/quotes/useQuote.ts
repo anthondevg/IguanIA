@@ -1,0 +1,147 @@
+import { useEffect, useState } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { ApiError } from "../../shared/http";
+import { catalogQuery, type Product } from "../catalog";
+import { approveQuote, historyQuery, parseRequest } from "./api";
+import { buildApproval, emptyDraft, summarize } from "./draft";
+import { loadDraft, saveDraft } from "./storage";
+import type { Draft, Line, SavedQuote } from "./models";
+
+export function useQuote(products: Product[], history: SavedQuote[]) {
+  const client = useQueryClient();
+  const [storageFailed, setStorageFailed] = useState(false);
+  const [draft, setDraft] = useState(() => {
+    // Comprobar el ID solo al restaurar. Una aprobación nueva puede llegar antes que el historial.
+    const saved = loadDraft();
+    if (
+      saved.approved &&
+      !history.some((quote) => quote.id === saved.approved)
+    ) {
+      return { ...saved, approved: 0, review: false };
+    }
+    return saved;
+  });
+  const [text, setText] = useState("");
+  const [pickerIndex, setPickerIndex] = useState(-1);
+  const { lines, messages, approved } = draft;
+  // Una cotización aprobada conserva sus precios. Al editar se vuelve al catálogo actual.
+  const snapshot = history.find((quote) => quote.id === approved);
+  const summary = summarize(draft, snapshot?.items ?? products);
+
+  useEffect(() => {
+    setStorageFailed(!saveDraft(draft));
+  }, [draft]);
+
+  const parse = useMutation({
+    mutationFn: parseRequest,
+    onSuccess(parsed, value) {
+      edit({ lines: [...lines, ...parsed], messages: [...messages, value] });
+      setText("");
+    },
+  });
+
+  const approval = useMutation({
+    mutationFn: () => approveQuote(buildApproval(draft, summary.findProduct)),
+    async onSuccess(id) {
+      setDraft((current) => ({ ...current, approved: id }));
+      await client.invalidateQueries({ queryKey: historyQuery.queryKey });
+    },
+    onError(error) {
+      if (error instanceof ApiError && error.status === 422)
+        return client.invalidateQueries({ queryKey: catalogQuery.queryKey });
+    },
+  });
+
+  function clearErrors() {
+    parse.reset();
+    approval.reset();
+  }
+  function edit(changes: Partial<Draft>) {
+    clearErrors();
+    setDraft((current) => ({
+      ...current,
+      ...changes,
+      approved: 0,
+      review: false,
+    }));
+    setPickerIndex(-1);
+  }
+
+  function updateLine(index: number, change: Partial<Line>) {
+    edit({
+      lines: lines.map((line, position) =>
+        position === index ? { ...line, ...change } : line,
+      ),
+    });
+  }
+
+  function reset() {
+    clearErrors();
+    setDraft(emptyDraft);
+    setText("");
+    setPickerIndex(-1);
+  }
+
+  function send(value: string) {
+    if (!value.trim() || parse.isPending) return;
+    approval.reset();
+    parse.mutate(value);
+  }
+  function approve() {
+    parse.reset();
+    approval.mutate();
+  }
+  function chooseProduct(product: Product) {
+    if (pickerIndex >= 0) updateLine(pickerIndex, { sku: product.sku });
+    else
+      edit({
+        lines: [
+          ...lines,
+          {
+            raw: product.name,
+            qty: 1,
+            options: [product.sku],
+            sku: product.sku,
+          },
+        ],
+      });
+  }
+
+  function duplicate(quote: SavedQuote) {
+    edit({
+      customer: quote.customer,
+      messages: [],
+      lines: quote.items.map(({ name, sku, qty }) => ({
+        raw: name,
+        sku,
+        qty,
+        options: [sku],
+      })),
+    });
+  }
+
+  function reviewManually() {
+    setDraft({ ...draft, review: true });
+    setPickerIndex(summary.pendingIndex);
+  }
+
+  return {
+    draft,
+    error: parse.error ?? approval.error,
+    storageFailed,
+    ...summary,
+    text,
+    setText,
+    pickerIndex,
+    setPickerIndex,
+    edit,
+    updateLine,
+    reset,
+    send,
+    approve,
+    chooseProduct,
+    duplicate,
+    reviewManually,
+  };
+}
+export type QuoteEditor = ReturnType<typeof useQuote>;

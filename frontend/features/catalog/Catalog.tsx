@@ -1,7 +1,7 @@
 import type { FormEvent } from "react";
 import { Plus, Upload, Search } from "lucide-react";
-import { money } from "../money";
-import type { Product } from "../models";
+import { money } from "../../shared/money";
+import type { Product } from "./models";
 type Props = {
   busy: boolean;
   query: string;

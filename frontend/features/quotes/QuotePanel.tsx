@@ -1,9 +1,9 @@
 import { FileText, UserRound, PencilLine, Check, Plus } from "lucide-react";
-import { money } from "../money";
+import { money } from "../../shared/money";
 import { PdfLink } from "./PdfLink";
 import { QuoteLine } from "./QuoteLine";
 import type { QuoteEditor } from "./useQuote";
-import type { Product } from "../models";
+import type { Product } from "../catalog";
 type Props = {
   editor: QuoteEditor;
   busy: boolean;

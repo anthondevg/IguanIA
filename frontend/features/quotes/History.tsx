@@ -1,7 +1,7 @@
 import { RotateCcw } from "lucide-react";
 import { PdfLink } from "./PdfLink";
-import { money } from "../money";
-import type { SavedQuote } from "../models";
+import { money } from "../../shared/money";
+import type { SavedQuote } from "./models";
 type Props = {
   history: SavedQuote[];
   onDuplicate: (quote: SavedQuote) => void;

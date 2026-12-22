@@ -86,13 +86,13 @@ header {
 .brand span {
   color: #caef85;
 }
-nav button {
+nav a {
   color: #d2e1d8;
   font-size: 14px;
   padding: 10px 16px;
 }
-nav button[aria-pressed="true"],
-nav button:hover {
+nav a[aria-current="page"],
+nav a:hover {
   background: #29564b;
   color: white;
 }
@@ -386,7 +386,7 @@ footer {
     gap: 0;
     justify-content: space-between;
   }
-  nav button {
+  nav a {
     padding: 9px 5px;
     font-size: 13px;
     gap: 4px;

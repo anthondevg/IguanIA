@@ -8,9 +8,10 @@ import {
   Construction,
   X,
 } from "lucide-react";
-import type { Line, Product } from "../models";
+import type { Line } from "./models";
+import type { Product } from "../catalog";
 
-import { money } from "../money";
+import { money } from "../../shared/money";
 type Props = {
   line: Line;
   product?: Product;

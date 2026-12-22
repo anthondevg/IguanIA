@@ -1,6 +1,6 @@
 import { ArrowUp, ChevronRight, CircleHelp, UserRound } from "lucide-react";
-import { Iggy } from "../Iggy";
-import { money } from "../money";
+import { Iggy } from "../../shared/Iggy";
+import { money } from "../../shared/money";
 import type { QuoteEditor } from "./useQuote";
 const example =
   "Necesito 5 sacos de cemento, 3 cabillas de media, 2 tubos de PVC y un galón de pintura blanca.";

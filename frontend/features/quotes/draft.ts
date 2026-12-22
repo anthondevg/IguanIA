@@ -1,4 +1,5 @@
-import type { Draft, Product } from "../models";
+import type { Product } from "../catalog";
+import type { Draft, Approval } from "./models";
 export const emptyDraft: Draft = {
   customer: "",
   lines: [],
@@ -6,23 +7,6 @@ export const emptyDraft: Draft = {
   approved: 0,
   review: false,
 };
-const storageKey = "iggy-draft";
-
-export function loadDraft(): Draft {
-  try {
-    const draft = JSON.parse(localStorage.getItem(storageKey) ?? "null");
-    if (Array.isArray(draft?.lines) && Array.isArray(draft.messages))
-      return draft;
-  } catch {
-    // Un borrador ilegible no debe impedir que se abra la aplicación.
-  }
-  return emptyDraft;
-}
-
-export function saveDraft(draft: Draft) {
-  localStorage.setItem(storageKey, JSON.stringify(draft));
-}
-
 export function summarize(draft: Draft, products: Product[]) {
   const bySku = new Map(products.map((product) => [product.sku, product]));
   const findProduct = (sku: string) => bySku.get(sku);
@@ -37,4 +21,16 @@ export function summarize(draft: Draft, products: Product[]) {
     total,
     question: draft.lines[pendingIndex],
   };
+}
+
+export function buildApproval(
+  draft: Draft,
+  findProduct: (sku: string) => Product | undefined,
+): Approval {
+  const items = draft.lines.map(({ sku, qty }) => {
+    const product = findProduct(sku);
+    if (!product) throw new Error("Elige una referencia para cada producto.");
+    return { sku, qty, cents: product.cents };
+  });
+  return { customer: draft.customer, items };
 }
