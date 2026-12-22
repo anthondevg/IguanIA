@@ -33,6 +33,12 @@ class RulesTest(unittest.TestCase):
         self.assertEqual(first["sku"], "")
         self.assertEqual(second["sku"], "PV12")
 
+    def test_measure_conflicts_and_mixed_numbers(self):
+        for text in ["2 PV12 de 3/4", "2 tubos de 1½", "2 tubos de 1 1/2"]:
+            with self.subTest(text=text):
+                self.assertEqual(parse_request(text, PRODUCTS)[0]["options"], [])
+        self.assertEqual(parse_request("2 tubos de 1 / 2", PRODUCTS)[0]["sku"], "PV12")
+
     def test_invalid_quantities(self):
         for text in ["-2 tubos", "0 tubos", "1,5 tubos", "10000 tubos"]:
             with self.subTest(text=text), self.assertRaises(BusinessError):

@@ -18,3 +18,5 @@ class ParsedLine(TypedDict):
     qty: int
     options: list[str]
     sku: str
+
+    alias: str | None

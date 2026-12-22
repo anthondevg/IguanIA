@@ -33,6 +33,13 @@ def initialize() -> None:
     with connection() as conn:
         conn.executescript("""
         CREATE TABLE IF NOT EXISTS products(sku TEXT PRIMARY KEY,name TEXT,cents INTEGER);
+        CREATE TABLE IF NOT EXISTS aliases(
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            phrase TEXT NOT NULL UNIQUE,
+            sku TEXT NOT NULL,
+            product_name TEXT NOT NULL,
+            approved INTEGER NOT NULL DEFAULT 0 CHECK(approved IN (0,1))
+        );
         CREATE TABLE IF NOT EXISTS quotes(id INTEGER PRIMARY KEY,customer TEXT,created TEXT,items TEXT,total INTEGER);
         """)
         conn.executemany(

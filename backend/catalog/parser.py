@@ -34,6 +34,27 @@ def read_quantity(raw: str, first_word: str) -> int:
     return quantity
 
 
+def product_phrase(words: list[str]) -> str:
+    start = 0
+    while start < len(words) and words[start] in PREFIXES:
+        start += 1
+    if start < len(words) and (words[start].isdigit() or words[start] in QUANTITIES):
+        start += 1
+    return " ".join(words[start:])
+
+
+def compatible_size(phrase: str, name: str) -> bool:
+    def sizes(text: str) -> set[str]:
+        return set(re.findall(r"(?:\d+ )?\d+/\d+", text))
+
+    requested = sizes(phrase)
+    if "tres cuartos" in phrase:
+        requested.add("3/4")
+    if "media" in phrase.split():
+        requested.add("1/2")
+    return not requested or requested == sizes(normalize(name))
+
+
 def find_options(words: list[str], normalized: str, products: list[dict]) -> list[str]:
     # Las medidas mixtas en el nombre requieren revisión manual.
     if re.search(r"\d+\s+\d+/\d+", normalized) and not re.match(
@@ -41,8 +62,13 @@ def find_options(words: list[str], normalized: str, products: list[dict]) -> lis
     ):
         return []
     exact = [product["sku"] for product in products if product["sku"].lower() in words]
+    phrase = product_phrase(words)
     if exact:
-        return exact
+        return [
+            p["sku"]
+            for p in products
+            if p["sku"] in exact and compatible_size(phrase, p["name"])
+        ]
 
     terms = {
         word.rstrip("s")
@@ -52,14 +78,12 @@ def find_options(words: list[str], normalized: str, products: list[dict]) -> lis
     if "media" in terms:
         terms.remove("media")
         terms.add("1/2")
-    fractions = set(re.findall(r"\d+/\d+", normalized))
+
     best_score = 0
     options = []
     for product in products:
         name = normalize(product["name"])
-        if not fractions.issubset(name.split()) or (
-            "media" in words and "1/2" not in name
-        ):
+        if not compatible_size(phrase, name):
             continue
         tokens = {word.rstrip("s") for word in name.split()}
         common = tokens & terms
@@ -75,7 +99,9 @@ def find_options(words: list[str], normalized: str, products: list[dict]) -> lis
     return options
 
 
-def parse_request(text: str, products: list[dict]) -> list[ParsedLine]:
+def parse_request(
+    text: str, products: list[dict], aliases: dict[str, str] | None = None
+) -> list[ParsedLine]:
     result: list[ParsedLine] = []
     # No separar una coma decimal como si fuera otra línea de pedido.
     for raw in re.split(r",(?!\d)|[;\n]|\s+y\s+", text, flags=re.IGNORECASE):
@@ -86,10 +112,19 @@ def parse_request(text: str, products: list[dict]) -> list[ParsedLine]:
         if not words:
             continue
         quantity = read_quantity(raw, words[0])
+        phrase = product_phrase(words)
         options = find_options(words, normalized, products)
+        # Un alias nunca sustituye una coincidencia actual del catálogo.
+        alias = None
+        if not options and aliases and phrase in aliases:
+            candidate = next((p for p in products if p["sku"] == aliases[phrase]), None)
+            if candidate and compatible_size(phrase, candidate["name"]):
+                options = [candidate["sku"]]
+                alias = phrase
         result.append(
             {
                 "raw": raw.strip(),
+                "alias": alias,
                 "qty": quantity,
                 "options": options,
                 "sku": options[0] if len(options) == 1 else "",
