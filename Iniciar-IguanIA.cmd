@@ -2,11 +2,13 @@
 setlocal
 cd /d "%~dp0"
 set "PYTHONPATH="
-if exist ".venv\Scripts\python.exe" goto frontend
+if exist ".venv\Scripts\python.exe" goto dependencies
 
 set "PY=python"
 if exist "%USERPROFILE%\.cache\codex-runtimes\codex-primary-runtime\dependencies\python\python.exe" set "PY=%USERPROFILE%\.cache\codex-runtimes\codex-primary-runtime\dependencies\python\python.exe"
 "%PY%" -m venv .venv || goto failed
+:dependencies
+".venv\Scripts\python.exe" -c "import openai,fastapi,uvicorn" 2>nul && goto frontend
 ".venv\Scripts\python.exe" -m pip install -r requirements.txt || goto failed
 
 :frontend

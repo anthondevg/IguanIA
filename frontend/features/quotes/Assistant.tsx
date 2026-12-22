@@ -1,5 +1,7 @@
 import { useEffect, useRef } from "react";
 import { ArrowUp, ChevronRight, CircleHelp, UserRound } from "lucide-react";
+import { AiReview } from "./AiReview";
+import { Sparkles } from "lucide-react";
 import { Iggy } from "../../shared/Iggy";
 import { money } from "../../shared/money";
 import type { QuoteEditor } from "./useQuote";
@@ -36,7 +38,7 @@ export function Assistant({ editor, busy, onReview }: Props) {
           </span>
           <div>
             <b>Iggy</b>
-            <small>Asistente · Catálogo local</small>
+            <small>Asistente de cotizaciones</small>
           </div>
         </div>
         <button
@@ -51,103 +53,123 @@ export function Assistant({ editor, busy, onReview }: Props) {
           <CircleHelp />
         </button>
       </div>
-      <div className="thread" ref={thread}>
-        {messages.length === 0 ? (
-          <>
-            <h2>¿Qué vamos a cotizar?</h2>
-            <p>
-              Pega la lista de tu cliente o escribe cantidades y productos.
-              Revisaremos las medidas pendientes.
-            </p>
-            <button
-              className="sample"
-              disabled={busy}
-              onClick={() => send(example)}
-            >
-              <small>PROBAR CON UN EJEMPLO</small>
-              {example}
-              <ChevronRight />
-            </button>
-          </>
-        ) : (
-          messages.map((value, i) => (
-            <div className="bubble" key={i}>
-              {value}
-            </div>
-          ))
-        )}
-        {lines.length > 0 && (
-          <div className="answer" aria-live="polite">
-            {approved ? (
-              "Presupuesto aprobado. Ya puedes abrir el PDF."
-            ) : review ? (
-              "Revisión manual activada. Elige la referencia correcta en la cotización."
-            ) : question ? (
+      {editor.ai.data ? (
+        <AiReview items={editor.ai.data} editor={editor} />
+      ) : (
+        <>
+          <div className="thread" ref={thread}>
+            {messages.length === 0 ? (
               <>
-                <b>
-                  {question.options.length
-                    ? "¿Cuál necesitas?"
-                    : "¿Qué referencia corresponde?"}
-                </b>
-                <p>“{question.raw}”</p>
-                {question.options.length > 0 && (
-                  <small>Elige una opción o escribe su código o medida.</small>
-                )}
-                {question.options.map((sku) => {
-                  const product = findProduct(sku);
-                  if (!product) return null;
-                  return (
-                    <button
-                      className="option"
-                      key={sku}
-                      onClick={() => updateLine(pendingIndex, { sku })}
-                    >
-                      {product.name} · {sku} <b>{money(product.cents)}</b>
-                    </button>
-                  );
-                })}
-                <button onClick={onReview}>
-                  <UserRound />
-                  Revisar manualmente
+                <h2>¿Qué vamos a cotizar?</h2>
+                <p>
+                  Pega la lista de tu cliente o escribe cantidades y productos.
+                  Revisaremos las medidas pendientes.
+                </p>
+                <button
+                  className="sample"
+                  disabled={busy}
+                  onClick={() => send(example)}
+                >
+                  <small>PROBAR CON UN EJEMPLO</small>
+                  {example}
+                  <ChevronRight />
                 </button>
               </>
             ) : (
-              "Todas las líneas tienen producto. Verifica referencias y cantidades antes de aprobar."
+              messages.map((value, i) => (
+                <div className="bubble" key={i}>
+                  {value}
+                </div>
+              ))
+            )}
+            {lines.length > 0 && (
+              <div className="answer" aria-live="polite">
+                {approved ? (
+                  "Presupuesto aprobado. Ya puedes abrir el PDF."
+                ) : review ? (
+                  "Revisión manual activada. Elige la referencia correcta en la cotización."
+                ) : question ? (
+                  <>
+                    <b>
+                      {question.options.length
+                        ? "¿Cuál necesitas?"
+                        : "¿Qué referencia corresponde?"}
+                    </b>
+                    <p>“{question.raw}”</p>
+                    {question.options.length > 0 && (
+                      <small>
+                        Elige una opción o escribe su código o medida.
+                      </small>
+                    )}
+                    {question.options.map((sku) => {
+                      const product = findProduct(sku);
+                      if (!product) return null;
+                      return (
+                        <button
+                          className="option"
+                          key={sku}
+                          onClick={() => updateLine(pendingIndex, { sku })}
+                        >
+                          {product.name} · {sku} <b>{money(product.cents)}</b>
+                        </button>
+                      );
+                    })}
+                    <button onClick={onReview}>
+                      <UserRound />
+                      Revisar manualmente
+                    </button>
+                  </>
+                ) : (
+                  "Todas las líneas tienen producto. Verifica referencias y cantidades antes de aprobar."
+                )}
+              </div>
             )}
           </div>
-        )}
-      </div>
-      <form
-        className="compose"
-        onSubmit={(e) => {
-          e.preventDefault();
-          send(text);
-        }}
-      >
-        <textarea
-          aria-label="Lista de productos"
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          onKeyDown={(e) => {
-            if (!busy && e.key === "Enter" && !e.shiftKey) {
+          <form
+            className="compose"
+            onSubmit={(e) => {
               e.preventDefault();
               send(text);
-            }
-          }}
-          placeholder={
-            question?.options.length
-              ? "Responde con una medida o un SKU…"
-              : "Ej. 2 tubos de PVC, 4 codos…"
-          }
-        />
-        <button
-          className="primary"
-          aria-label="Agregar lista"
-          disabled={busy || !text.trim()}
-        >
-          <ArrowUp />
-        </button>
-      </form>
+            }}
+          >
+            <textarea
+              maxLength={2500}
+              aria-label="Lista de productos"
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              onKeyDown={(e) => {
+                if (!busy && e.key === "Enter" && !e.shiftKey) {
+                  e.preventDefault();
+                  send(text);
+                }
+              }}
+              placeholder={
+                question?.options.length
+                  ? "Responde con una medida o un SKU…"
+                  : "Ej. 2 tubos de PVC, 4 codos…"
+              }
+            />
+            <button
+              className="primary"
+              title="Agregar con reglas locales (Enter)"
+              aria-label="Agregar lista"
+              disabled={busy || !text.trim()}
+            >
+              <ArrowUp />
+            </button>
+          </form>
+          <div className="ai-action">
+            <button disabled={busy || !text.trim()} onClick={editor.interpret}>
+              <Sparkles />
+              {editor.ai.isPending ? "Interpretando…" : "Interpretar con IA"}
+            </button>
+            <small>
+              Solo este botón envía el mensaje a OpenAI. Omite datos personales.
+              Enter usa las reglas locales.
+            </small>
+          </div>
+        </>
+      )}
     </section>
   );
 }

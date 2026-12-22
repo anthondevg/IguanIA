@@ -4,6 +4,16 @@ Aplicación local de cotizaciones para una ferretería. Usa React y TypeScript e
 
 [Recorrido de una cotización por el código](ARQUITECTURA.md)
 
+[Plan de producto y progreso](IguanIA.md)
+
+## Interpretar un pedido con IA
+
+El servidor lee `OPENAI_API_KEY` del entorno. Nunca la pongas en el frontend. Usa **Interpretar con IA** para enviar el mensaje actual a OpenAI. Se factura según la cuenta del proveedor. Enter mantiene el flujo local. Omite datos de clientes.
+
+Prueba con «De cemento gris necesito cinco sacos y unos tubos de PVC para aguas negras». Compara las frases, completa la cantidad desconocida y selecciona referencias. El botón **Añadir al borrador** permite seguir editando antes de aprobar.
+
+El modelo por defecto es `gpt-4.1-mini` y se puede cambiar con `IGUANIA_MODEL`. El límite local es de 30 intentos por hora por proceso, configurable con `IGUANIA_AI_PER_HOUR`. La prueba manual `python -m tests.eval_iggy` usa tres llamadas reales independientes del límite HTTP. Las pruebas habituales no necesitan clave.
+
 ## Inicio rápido en Windows
 
 Instala Python 3.12 y Node.js 22. Abre `Iniciar-IguanIA.cmd` y mantén la consola abierta. La primera ejecución crea el entorno virtual e instala y compila el cliente si hace falta. El servidor intenta usar `http://127.0.0.1:8033` y abre otro puerto si está ocupado. Consulta Swagger en `/docs` del mismo servidor.

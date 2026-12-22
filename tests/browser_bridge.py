@@ -12,6 +12,27 @@ async def test():
     with tempfile.TemporaryDirectory() as folder:
         os.environ["IGUANIA_DB"] = os.path.join(folder, "test.db")
         from api import app
+        from backend.ai import routes
+        from backend.ai.extraction import Item, Order, ProviderUnavailable
+
+        # Ninguna prueba de navegador debe facturar llamadas externas.
+        def fake_extract(text):
+            if text == "simular fallo":
+                raise ProviderUnavailable("Proveedor sin conexión.")
+            return Order(
+                items=[
+                    Item(
+                        source=text,
+                        product="tubos PVC",
+                        quantity=None,
+                        diameter="1/2",
+                        usage=None,
+                        unit=None,
+                    )
+                ]
+            )
+
+        routes.extract = fake_extract
 
         async with httpx.AsyncClient(
             transport=httpx.ASGITransport(app=app), base_url="http://localhost"

@@ -7,12 +7,14 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from backend import database
+from backend.ai import routes as ai
 from backend.catalog import routes as catalog
 from backend.errors import BusinessError
 from backend.quotes import routes as quotes
 
 database.initialize()
 app = FastAPI(title="IguanIA")
+app.include_router(ai.router)
 app.include_router(catalog.router)
 app.include_router(quotes.router)
 

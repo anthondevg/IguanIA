@@ -3,7 +3,12 @@ import { useEffect, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ApiError } from "../../shared/http";
 import { catalogQuery, type Product } from "../catalog";
-import { approveQuote, historyQuery, parseRequest } from "./api";
+import {
+  interpretOrder,
+  approveQuote,
+  historyQuery,
+  parseRequest,
+} from "./api";
 import { buildApproval, emptyDraft, summarize } from "./draft";
 import { loadDraft, saveDraft } from "./storage";
 import type { Draft, Line, SavedQuote } from "./models";
@@ -44,6 +49,13 @@ export function useQuote(products: Product[], history: SavedQuote[]) {
     },
   });
 
+  const ai = useMutation({ mutationFn: interpretOrder, retry: false });
+  function acceptSuggestions(rows: Line[]) {
+    if (!ai.variables) return;
+    edit({ lines: [...lines, ...rows], messages: [...messages, ai.variables] });
+    setText("");
+  }
+
   const approval = useMutation({
     mutationFn: () => approveQuote(buildApproval(draft, summary.findProduct)),
     async onSuccess(id) {
@@ -57,6 +69,7 @@ export function useQuote(products: Product[], history: SavedQuote[]) {
   });
 
   function clearErrors() {
+    ai.reset();
     setClarificationError(null);
     parse.reset();
     approval.reset();
@@ -151,7 +164,13 @@ export function useQuote(products: Product[], history: SavedQuote[]) {
 
   return {
     draft,
-    error: clarificationError ?? parse.error ?? approval.error,
+    ai,
+    acceptSuggestions,
+    interpret: () => {
+      clearErrors();
+      ai.mutate(text);
+    },
+    error: ai.error ?? clarificationError ?? parse.error ?? approval.error,
     storageFailed,
     ...summary,
     text,

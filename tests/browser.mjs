@@ -134,6 +134,25 @@ try {
   await p.getByText("Nombre local · pega fuerte").waitFor();
   assert.match(await p.locator("strong").innerText(), /18,00/);
   console.log("PASS: typed clarification and vocabulary review");
+  p.once("dialog", (dialog) => dialog.accept());
+  await p.getByRole("button", { name: "Nueva", exact: true }).click();
+  const message = p.getByLabel("Lista de productos");
+  await message.fill("simular fallo");
+  await click("Interpretar con IA");
+  await p.getByRole("alert").waitFor();
+  assert.equal(await message.inputValue(), "simular fallo");
+  await message.fill("unos tubos de media");
+  await click("Interpretar con IA");
+  const add = p.getByRole("button", { name: "Añadir al borrador" });
+  await add.waitFor();
+  assert(await add.isDisabled());
+  await p.getByRole("spinbutton").fill("3");
+  await p.getByRole("combobox").selectOption("PV12");
+  assert(await p.evaluate(() => document.documentElement.scrollWidth <= 375));
+  await add.click();
+  await p.locator("strong").filter({ hasText: "$18,00" }).waitFor();
+  assert.equal(await p.locator(".count").count(), 1);
+  console.log("PASS: AI preview, missing quantity, recovery, draft");
   assert.deepEqual(errors, []);
   console.log(
     "PASS: Chrome, mobile width, parse, ambiguity, approve, edit, history, import, duplicate, reload, delayed history, back/forward",

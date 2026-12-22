@@ -57,3 +57,10 @@ Para actualizar la versión del lanzador tras editar React, ejecuta `npm run bui
 [aliases.py](backend/catalog/aliases.py) guarda el término normalizado, la referencia y el nombre revisado en SQLite. La propuesta y la aprobación son acciones separadas. [parser.py](backend/catalog/parser.py) intenta resolver el pedido con el catálogo antes de recurrir al vocabulario aprobado. No se entrena un modelo con las conversaciones.
 
 [tests/api_integration.py](tests/api_integration.py) recorre el ciclo de vida de la propuesta en una base temporal. [tests/browser.mjs](tests/browser.mjs) verifica la interacción móvil, la aprobación del término y su uso en otro pedido.
+
+## Interpretación asistida
+
+1. **Extracción.** [extraction.py](backend/ai/extraction.py) usa Responses API y un esquema Pydantic. El modelo recibe instrucciones y el mensaje actual. El esquema representa una cantidad desconocida con `null`. No contiene campos para precios ni para autorizar ventas.
+2. **Validación.** [service.py](backend/ai/service.py) exige fragmentos literales en orden. Una estructura válida todavía puede omitir productos o interpretar mal cantidades. La búsqueda por palabras y alias solo propone referencias del comercio. Se contrastan fracciones explícitas con el nombre de catálogo. El uso técnico requiere comprobación humana.
+3. **Revisión.** [AiReview.tsx](frontend/features/quotes/AiReview.tsx) compara el mensaje con las líneas, exige cantidades enteras y permite aplazar la elección de SKU. La aprobación vuelve a consultar los precios de SQLite.
+4. **Evaluación.** [eval_iggy.py](tests/eval_iggy.py) compara IA y reglas contra cantidades y conjuntos de candidatos esperados por pedido completo. No evalúa la compatibilidad técnica, la exactitud de todos los atributos ni la calidad en producción. El SDK usa `store=False`, sin reintentos automáticos. Una respuesta inválida conserva el mensaje para corregirlo o usar el flujo local.

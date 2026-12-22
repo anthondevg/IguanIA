@@ -25,14 +25,16 @@ export function QuotePage({ editor, products, busy, openCatalog }: Props) {
             setQuery("");
           }}
         />
-        <QuotePanel
-          editor={editor}
-          busy={busy}
-          visible={filterProducts(products, query)}
-          query={query}
-          setQuery={setQuery}
-          openCatalog={openCatalog}
-        />
+        <div className="quote-review-panel" inert={!!editor.ai.data}>
+          <QuotePanel
+            editor={editor}
+            busy={busy}
+            visible={filterProducts(products, query)}
+            query={query}
+            setQuery={setQuery}
+            openCatalog={openCatalog}
+          />
+        </div>
       </div>
     </>
   );
