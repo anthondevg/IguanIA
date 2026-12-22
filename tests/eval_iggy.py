@@ -2,8 +2,8 @@
 
 from backend.ai.extraction import ProviderUnavailable, extract
 from backend.ai.service import interpret
-from backend.database import INITIAL_PRODUCTS
 from backend.catalog.parser import parse_request
+from backend.database import INITIAL_PRODUCTS
 from backend.errors import BusinessError
 
 CASES = [

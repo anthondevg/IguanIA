@@ -64,3 +64,14 @@ Para actualizar la versión del lanzador tras editar React, ejecuta `npm run bui
 2. **Validación.** [service.py](backend/ai/service.py) exige fragmentos literales en orden. Una estructura válida todavía puede omitir productos o interpretar mal cantidades. La búsqueda por palabras y alias solo propone referencias del comercio. Se contrastan fracciones explícitas con el nombre de catálogo. El uso técnico requiere comprobación humana.
 3. **Revisión.** [AiReview.tsx](frontend/features/quotes/AiReview.tsx) compara el mensaje con las líneas, exige cantidades enteras y permite aplazar la elección de SKU. La aprobación vuelve a consultar los precios de SQLite.
 4. **Evaluación.** [eval_iggy.py](tests/eval_iggy.py) compara IA y reglas contra cantidades y conjuntos de candidatos esperados por pedido completo. No evalúa la compatibilidad técnica, la exactitud de todos los atributos ni la calidad en producción. El SDK usa `store=False`, sin reintentos automáticos. Una respuesta inválida conserva el mensaje para corregirlo o usar el flujo local.
+
+
+### Primera comparación con pedidos ficticios
+
+| Pedido | Reglas | Extracción con gpt-4.1-mini |
+| --- | --- | --- |
+| Cemento con cantidad al final y tubos sin cantidad | Falló | Correcto |
+| Cabillas de media y codos de tres cuartos en una pregunta | Falló | Correcto |
+| Ejemplo de cuatro productos de la aplicación | Correcto | Correcto |
+
+Resultado de una ejecución local, 1/3 frente a 3/3. Las reglas usan la primera palabra para estimar cantidad y pueden tomar una unidad por defecto. El modelo identificó cinco sacos al final de la frase y devolvió `null` para «unos tubos». Los resultados del modelo pueden cambiar. Estos casos sirvieron para ajustar la extracción y no constituyen una muestra independiente.
