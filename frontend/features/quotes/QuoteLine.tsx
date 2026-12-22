@@ -46,6 +46,9 @@ export function QuoteLine({
               ? product.sku + " · " + money(product.cents)
               : "Elegir producto"}
           </small>
+          {line.alias && line.options.includes(line.sku) && (
+            <small>Nombre local · {line.alias}</small>
+          )}
         </div>
       </button>
       <div className="count">

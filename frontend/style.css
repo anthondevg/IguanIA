@@ -166,6 +166,7 @@ section {
   gap: 22px;
 }
 .thread {
+  position: relative;
   flex: 1;
   min-height: 285px;
   max-height: 540px;
@@ -436,4 +437,55 @@ footer {
   h2 {
     font-size: 18px;
   }
+}
+
+.vocabulary,
+.suggestion {
+  background: #eef5e7;
+  color: #214b3e;
+  padding: 14px 18px;
+  border: 1px solid #d5e4cb;
+  border-radius: 14px;
+  margin-bottom: 16px;
+  overflow-wrap: anywhere;
+}
+.vocabulary summary,
+.suggestion summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.vocabulary summary svg {
+  vertical-align: middle;
+  margin-right: 6px;
+}
+.vocabulary summary span {
+  display: inline-block;
+  margin-left: 8px;
+  font-size: 13px;
+  font-weight: 400;
+}
+.term {
+  border-top: 1px solid #cadbc3;
+  padding: 12px 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 10px;
+}
+.suggestion {
+  font-size: 14px;
+  margin-top: 8px;
+}
+.suggestion form {
+  display: grid;
+  gap: 10px;
+  padding-top: 12px;
+}
+.suggestion input {
+  display: block;
+  margin-top: 8px;
+  padding: 10px;
+  width: 100%;
+  background: white;
+  border-radius: 8px;
 }

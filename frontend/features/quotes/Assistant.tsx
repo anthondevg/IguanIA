@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { ArrowUp, ChevronRight, CircleHelp, UserRound } from "lucide-react";
 import { Iggy } from "../../shared/Iggy";
 import { money } from "../../shared/money";
@@ -18,6 +19,14 @@ export function Assistant({ editor, busy, onReview }: Props) {
     findProduct,
   } = editor;
   const { messages, lines, approved, review } = draft;
+  const thread = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const container = thread.current;
+    if (container)
+      container.scrollTop =
+        container.querySelector<HTMLElement>(".answer")?.offsetTop ??
+        container.scrollHeight;
+  }, [messages.length, pendingIndex, review, approved]);
   return (
     <section className="chat">
       <div className="row">
@@ -27,7 +36,7 @@ export function Assistant({ editor, busy, onReview }: Props) {
           </span>
           <div>
             <b>Iggy</b>
-            <small>Asistente · Reglas locales</small>
+            <small>Asistente · Catálogo local</small>
           </div>
         </div>
         <button
@@ -35,14 +44,14 @@ export function Assistant({ editor, busy, onReview }: Props) {
           aria-label="Cómo pedir"
           onClick={() =>
             alert(
-              "Separa los productos con comas o saltos de línea. Indica primero la cantidad. Para corregir, edita las líneas del presupuesto.",
+              "Separa los productos con comas o saltos de línea. Indica primero la cantidad. Si hay varias opciones, responde con el SKU, de media o tres cuartos. Para corregir, edita las líneas del presupuesto.",
             )
           }
         >
           <CircleHelp />
         </button>
       </div>
-      <div className="thread">
+      <div className="thread" ref={thread}>
         {messages.length === 0 ? (
           <>
             <h2>¿Qué vamos a cotizar?</h2>
@@ -81,6 +90,9 @@ export function Assistant({ editor, busy, onReview }: Props) {
                     : "¿Qué referencia corresponde?"}
                 </b>
                 <p>“{question.raw}”</p>
+                {question.options.length > 0 && (
+                  <small>Elige una opción o escribe su código o medida.</small>
+                )}
                 {question.options.map((sku) => {
                   const product = findProduct(sku);
                   if (!product) return null;
@@ -90,7 +102,7 @@ export function Assistant({ editor, busy, onReview }: Props) {
                       key={sku}
                       onClick={() => updateLine(pendingIndex, { sku })}
                     >
-                      {product.name} <b>{money(product.cents)}</b>
+                      {product.name} · {sku} <b>{money(product.cents)}</b>
                     </button>
                   );
                 })}
@@ -122,7 +134,11 @@ export function Assistant({ editor, busy, onReview }: Props) {
               send(text);
             }
           }}
-          placeholder="Ej. 2 tubos de PVC, 4 codos…"
+          placeholder={
+            question?.options.length
+              ? "Responde con una medida o un SKU…"
+              : "Ej. 2 tubos de PVC, 4 codos…"
+          }
         />
         <button
           className="primary"

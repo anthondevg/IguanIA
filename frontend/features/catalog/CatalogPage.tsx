@@ -1,3 +1,4 @@
+import { Vocabulary } from "./Vocabulary";
 import type { useCatalogEditor } from "./useCatalogEditor";
 import { Catalog } from "./Catalog";
 import { filterProducts, type Product } from "./models";
@@ -13,6 +14,7 @@ export function CatalogPage({ products, onChoose, editor }: Props) {
   return (
     <>
       {error && <p role="alert">{error.message}</p>}
+      <Vocabulary />
       <Catalog
         products={products}
         query={query}

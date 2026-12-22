@@ -106,6 +106,34 @@ try {
   await click("Historial");
   await p.getByText("Abrir PDF").waitFor();
   assert.match(await p.locator(".entry").innerText(), /99,00/);
+  p.once("dialog", (dialog) => dialog.accept());
+  await p.getByRole("button", { name: "Nueva", exact: true }).click();
+  async function send(message) {
+    await p.getByLabel("Lista de productos").fill(message);
+    await p.getByLabel("Agregar lista").click();
+  }
+  await send("2 tubos de PVC y 3 pega fuerte");
+  await p.getByText("¿Cuál necesitas?").waitFor();
+  await send("de media");
+  await p.getByText("¿Qué referencia corresponde?").waitFor();
+  assert.equal(await p.locator(".count").count(), 2);
+  await click("Revisar manualmente");
+  await click("Adhesivo PVC");
+  await click("Proponer nombre local");
+  assert.equal(await p.getByLabel("Nombre local").inputValue(), "pega fuerte");
+  await click("Enviar a revisión");
+  await p.getByText("Propuesta guardada.", { exact: false }).waitFor();
+  await click("Catálogo");
+  await click("Vocabulario local");
+  await click("Aprobar término");
+  await p.getByText("Aprobado", { exact: true }).waitFor();
+  assert(await p.evaluate(() => document.documentElement.scrollWidth <= 375));
+  p.once("dialog", (dialog) => dialog.accept());
+  await p.getByRole("button", { name: "Nueva", exact: true }).click();
+  await send("4 pega fuerte");
+  await p.getByText("Nombre local · pega fuerte").waitFor();
+  assert.match(await p.locator("strong").innerText(), /18,00/);
+  console.log("PASS: typed clarification and vocabulary review");
   assert.deepEqual(errors, []);
   console.log(
     "PASS: Chrome, mobile width, parse, ambiguity, approve, edit, history, import, duplicate, reload, delayed history, back/forward",

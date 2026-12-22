@@ -1,3 +1,4 @@
+import { clarify } from "./clarification";
 import { useEffect, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ApiError } from "../../shared/http";
@@ -21,6 +22,9 @@ export function useQuote(products: Product[], history: SavedQuote[]) {
     }
     return saved;
   });
+  const [clarificationError, setClarificationError] = useState<Error | null>(
+    null,
+  );
   const [text, setText] = useState("");
   const [pickerIndex, setPickerIndex] = useState(-1);
   const { lines, messages, approved } = draft;
@@ -53,6 +57,7 @@ export function useQuote(products: Product[], history: SavedQuote[]) {
   });
 
   function clearErrors() {
+    setClarificationError(null);
     parse.reset();
     approval.reset();
   }
@@ -84,8 +89,27 @@ export function useQuote(products: Product[], history: SavedQuote[]) {
 
   function send(value: string) {
     if (!value.trim() || parse.isPending) return;
-    approval.reset();
-    parse.mutate(value);
+    clearErrors();
+    const answer = clarify(value, summary.question, summary.findProduct);
+    if (answer === null) {
+      parse.mutate(value);
+      return;
+    }
+    if (!answer) {
+      setClarificationError(
+        new Error(
+          "La medida no identifica una única opción. Elige una referencia de la lista.",
+        ),
+      );
+      return;
+    }
+    edit({
+      lines: lines.map((line, index) =>
+        index === summary.pendingIndex ? { ...line, sku: answer } : line,
+      ),
+      messages: [...messages, value],
+    });
+    setText("");
   }
   function approve() {
     parse.reset();
@@ -127,7 +151,7 @@ export function useQuote(products: Product[], history: SavedQuote[]) {
 
   return {
     draft,
-    error: parse.error ?? approval.error,
+    error: clarificationError ?? parse.error ?? approval.error,
     storageFailed,
     ...summary,
     text,

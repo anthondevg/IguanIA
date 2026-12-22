@@ -12,6 +12,7 @@ export function useCatalogEditor() {
     onSuccess(updated) {
       // La API devuelve el catálogo completo tras guardar.
       client.setQueryData(catalogQuery.queryKey, updated);
+      void client.invalidateQueries({ queryKey: ["aliases"] });
       preview.reset();
       setQuery("");
     },

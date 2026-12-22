@@ -3,6 +3,7 @@ import { productSchema } from "../catalog";
 
 export const lineSchema = z.object({
   raw: z.string(),
+  alias: z.string().nullish(),
   qty: z.int().min(1).max(9999),
   options: z.array(z.string()),
   sku: z.string(),

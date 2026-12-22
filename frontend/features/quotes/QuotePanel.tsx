@@ -1,9 +1,10 @@
+import { Fragment } from "react";
 import { FileText, UserRound, PencilLine, Check, Plus } from "lucide-react";
 import { money } from "../../shared/money";
 import { PdfLink } from "./PdfLink";
 import { QuoteLine } from "./QuoteLine";
 import type { QuoteEditor } from "./useQuote";
-import type { Product } from "../catalog";
+import { SuggestAlias, type Product } from "../catalog";
 type Props = {
   editor: QuoteEditor;
   busy: boolean;
@@ -64,21 +65,34 @@ export function QuotePanel({
         <span>Importe</span>
       </div>
 
-      {lines.map((line, index) => (
-        <QuoteLine
-          key={index}
-          line={line}
-          product={findProduct(line.sku)}
-          onPick={() => {
-            setPickerIndex(index);
-            setQuery("");
-          }}
-          onQuantity={(qty) => updateLine(index, { qty })}
-          onRemove={() =>
-            edit({ lines: lines.filter((_, position) => position !== index) })
-          }
-        />
-      ))}
+      {lines.map((line, index) => {
+        const product = findProduct(line.sku);
+        return (
+          <Fragment key={index}>
+            <QuoteLine
+              line={line}
+              product={product}
+              onPick={() => {
+                setPickerIndex(index);
+                setQuery("");
+              }}
+              onQuantity={(qty) => updateLine(index, { qty })}
+              onRemove={() =>
+                edit({
+                  lines: lines.filter((_, position) => position !== index),
+                })
+              }
+            />
+            {!approved && product && line.options.length === 0 && (
+              <SuggestAlias
+                key={line.raw + product.sku}
+                raw={line.raw}
+                product={product}
+              />
+            )}
+          </Fragment>
+        );
+      })}
       {pickerIndex >= 0 ? (
         <div className="picker">
           <div className="row">

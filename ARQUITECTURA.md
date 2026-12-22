@@ -49,3 +49,11 @@ Compara luego `{"text":""}` con `{"text":"0 tubos"}`. Ambos devuelven 422. El pr
 Consulta los [comandos de instalación y pruebas](README.md#pruebas). La prueba de [integración](tests/api_integration.py) verifica la importación, los precios históricos y el PDF. La de [navegador](tests/browser.mjs) recorre el flujo desde la interfaz.
 
 Para actualizar la versión del lanzador tras editar React, ejecuta `npm run build` y recarga la página. Los cambios de Python requieren reiniciar el servidor o usar el modo de desarrollo con recarga automática.
+
+## Vocabulario y aclaraciones
+
+[clarification.ts](frontend/features/quotes/clarification.ts) distingue tres situaciones. Una respuesta con un único candidato modifica la línea pendiente y conserva su cantidad. Una medida sin candidato único mantiene la pregunta. Un pedido nuevo se envía al intérprete normal.
+
+[aliases.py](backend/catalog/aliases.py) guarda el término normalizado, la referencia y el nombre revisado en SQLite. La propuesta y la aprobación son acciones separadas. [parser.py](backend/catalog/parser.py) intenta resolver el pedido con el catálogo antes de recurrir al vocabulario aprobado. No se entrena un modelo con las conversaciones.
+
+[tests/api_integration.py](tests/api_integration.py) recorre el ciclo de vida de la propuesta en una base temporal. [tests/browser.mjs](tests/browser.mjs) verifica la interacción móvil, la aprobación del término y su uso en otro pedido.
