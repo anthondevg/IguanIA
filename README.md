@@ -8,6 +8,8 @@ Aplicación local de cotizaciones para una ferretería. Usa React y TypeScript e
 
 Instala Python 3.12 y Node.js 22. Abre `Iniciar-IguanIA.cmd` y mantén la consola abierta. La primera ejecución crea el entorno virtual e instala y compila el cliente si hace falta. El servidor intenta usar `http://127.0.0.1:8033` y abre otro puerto si está ocupado. Consulta Swagger en `/docs` del mismo servidor.
 
+Las pantallas usan las rutas `#/`, `#/catalogo` y `#/historial`. Consulta la [guía del frontend](ARQUITECTURA.md#frontend-organizado-por-funcionalidad) para ver cómo se reparten los datos entre React, el navegador y TanStack Query.
+
 ## Desarrollo con PowerShell
 
 Desde la raíz del repositorio, prepara las dependencias y arranca la API.

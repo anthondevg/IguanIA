@@ -2,10 +2,30 @@
 
 Para leer el código, abre la carpeta que contiene este archivo. El lanzador sirve la interfaz compilada en `dist`. Los archivos que se editan están en `frontend` y `backend`. [api.py](api.py) conecta FastAPI con las rutas y registra el manejo de errores.
 
+## Frontend organizado por funcionalidad
+
+La entrada [main.tsx](frontend/main.tsx) configura TanStack Query y React Router. Las rutas `#/`, `#/catalogo` y `#/historial` funcionan con el servidor de archivos estáticos de FastAPI. [App.tsx](frontend/app/App.tsx) compone las pantallas. Los editores se montan por encima de las rutas para mantener tanto el borrador como la vista previa de importación al cambiar de pantalla.
+
+| Responsabilidad | Dónde cambiarla |
+|---|---|
+| Navegación y composición | [app](frontend/app) |
+| Importación, búsqueda y edición de productos | [features/catalog](frontend/features/catalog/index.ts) |
+| Borrador, asistente, aprobación e historial | [features/quotes](frontend/features/quotes/index.ts) |
+| Transporte HTTP y formato de moneda | [shared](frontend/shared) |
+
+Cada funcionalidad expone su contrato en `index.ts`. Cotizaciones consume el contrato de catálogo. El catálogo avisa de la elección de producto mediante `onChoose` y desconoce el editor de cotizaciones. La aplicación conecta ambos.
+
+### Cómo viajan los datos
+
+- **Servidor.** TanStack Query conserva el catálogo y el historial. [useCatalogEditor.ts](frontend/features/catalog/useCatalogEditor.ts) actualiza la caché con la respuesta completa al guardar productos. Aprobar devuelve solo un ID, así que se vuelve a consultar el historial. El ID se conserva aunque la consulta tarde. Si el servidor rechaza una aprobación con 422, se actualiza el catálogo para revisar precios.
+- **Navegador.** [storage.ts](frontend/features/quotes/storage.ts) lee y guarda el borrador local. La vista previa de importación se conserva en memoria durante la navegación y se pierde al recargar.
+- **Validación.** Los esquemas Zod verifican datos externos al recibirlos. TypeScript infiere los tipos de esos esquemas. El servidor vuelve a comprobar los precios al aprobar.
+- **Cálculos.** [draft.test.ts](frontend/features/quotes/draft.test.ts) permite estudiar las reglas sin navegador. Ejecuta `npm run test:unit`. Para probar la interfaz compilada usa `npm run build` y luego `npm run test:browser` con el entorno indicado en el README.
+
 ## Sigue el clic en «Aprobar y generar PDF»
 
-1. [QuotePanel.tsx](frontend/quotes/QuotePanel.tsx) deshabilita el botón si hay referencias pendientes. [QuoteLine.tsx](frontend/quotes/QuoteLine.tsx) dibuja cada fila y comunica cambios mediante callbacks. Ninguno necesita conocer las consultas SQL.
-2. [useQuote.ts](frontend/quotes/useQuote.ts) arma el pedido en `approve()`. Envía SKU, cantidad y precio visto por el vendedor. [api.ts](frontend/api.ts) centraliza el transporte HTTP y la lectura de errores.
+1. [QuotePanel.tsx](frontend/features/quotes/QuotePanel.tsx) deshabilita el botón si hay referencias pendientes. [QuoteLine.tsx](frontend/features/quotes/QuoteLine.tsx) dibuja cada fila y comunica cambios mediante callbacks. Ninguno necesita conocer las consultas SQL.
+2. [useQuote.ts](frontend/features/quotes/useQuote.ts) delega la creación del pedido a `buildApproval()`. Envía SKU, cantidad y precio visto por el vendedor. [http.ts](frontend/shared/http.ts) centraliza el transporte HTTP y la lectura de errores.
 3. [routes.py](backend/quotes/routes.py) recibe `POST /api/quotes`. FastAPI comprueba la estructura con [Quote y Line](backend/quotes/models.py). El router abre una transacción e inyecta el repositorio en el servicio.
 4. [service.py](backend/quotes/service.py) compara los precios enviados con los vigentes. Calcula el total en centavos y guarda una copia de cada línea. [repository.py](backend/quotes/repository.py) consulta todos los códigos en un solo SELECT. Aunque dos líneas compartan SKU, el cálculo recorre el pedido original y conserva ambas cantidades.
 5. El navegador recibe el identificador. Al abrir el enlace se hace otra petición a `GET /api/quotes/{number}/pdf`. [pdf.py](backend/quotes/pdf.py) utiliza la copia histórica. El PDF se genera al solicitarlo.
@@ -16,11 +36,11 @@ Para leer el código, abre la carpeta que contiene este archivo. El lanzador sir
 
 **Qué depende de qué.** El contrato `ApprovalRepository` vive junto al caso de uso. El servicio conoce dos operaciones y desconoce SQLite. Compara la clase real con `MemoryRepository` en [test_rules.py](tests/test_rules.py). Ambas satisfacen el mismo contrato sin herencia. La lectura sencilla del catálogo llama directamente al repositorio porque no necesita orquestar reglas adicionales.
 
-**Qué estado guardar.** [draft.ts](frontend/quotes/draft.ts) persiste el borrador y calcula el total y la primera línea pendiente a partir de las líneas. El hook selecciona los precios históricos mientras exista una aprobación. Editar o duplicar vuelve a usar el catálogo actual. Un cambio de puerto cambia el almacenamiento local del navegador.
+**Qué estado guardar.** [draft.ts](frontend/features/quotes/draft.ts) calcula el total y la primera línea pendiente a partir de las líneas. El hook selecciona los precios históricos mientras exista una aprobación. Editar o duplicar vuelve a usar el catálogo actual. Un cambio de puerto cambia el almacenamiento local del navegador.
 
 ## Experimento de lectura
 
-En Swagger abre `POST /api/parse` y envía `{"text":"dos tubos de PVC y 4 tubos de media"}`. Con el catálogo inicial, la primera línea tiene dos opciones y la segunda queda resuelta. En [parser.py](backend/catalog/parser.py) sigue `parse_request`, `read_quantity` y `find_options`. En [Assistant.tsx](frontend/quotes/Assistant.tsx) observa qué ocurre al elegir un SKU.
+En Swagger abre `POST /api/parse` y envía `{"text":"dos tubos de PVC y 4 tubos de media"}`. Con el catálogo inicial, la primera línea tiene dos opciones y la segunda queda resuelta. En [parser.py](backend/catalog/parser.py) sigue `parse_request`, `read_quantity` y `find_options`. En [Assistant.tsx](frontend/features/quotes/Assistant.tsx) observa qué ocurre al elegir un SKU.
 
 Compara luego `{"text":""}` con `{"text":"0 tubos"}`. Ambos devuelven 422. El primero falla en Pydantic antes del endpoint. El segundo llega al intérprete y produce un `BusinessError` que FastAPI transforma en respuesta HTTP.
 
