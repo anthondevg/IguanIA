@@ -1,0 +1,137 @@
+import { ArrowUp, ChevronRight, CircleHelp, UserRound } from "lucide-react";
+import { Iggy } from "../Iggy";
+import { money } from "../money";
+import type { QuoteEditor } from "./useQuote";
+const example =
+  "Necesito 5 sacos de cemento, 3 cabillas de media, 2 tubos de PVC y un galón de pintura blanca.";
+
+type Props = { editor: QuoteEditor; busy: boolean; onReview: () => void };
+export function Assistant({ editor, busy, onReview }: Props) {
+  const {
+    draft,
+    text,
+    setText,
+    send,
+    question,
+    pendingIndex,
+    updateLine,
+    findProduct,
+  } = editor;
+  const { messages, lines, approved, review } = draft;
+  return (
+    <section className="chat">
+      <div className="row">
+        <div className="who">
+          <span className="mascot">
+            <Iggy />
+          </span>
+          <div>
+            <b>Iggy</b>
+            <small>Asistente · Reglas locales</small>
+          </div>
+        </div>
+        <button
+          title="Cómo pedir"
+          aria-label="Cómo pedir"
+          onClick={() =>
+            alert(
+              "Separa los productos con comas o saltos de línea. Indica primero la cantidad. Para corregir, edita las líneas del presupuesto.",
+            )
+          }
+        >
+          <CircleHelp />
+        </button>
+      </div>
+      <div className="thread">
+        {messages.length === 0 ? (
+          <>
+            <h2>¿Qué vamos a cotizar?</h2>
+            <p>
+              Pega la lista de tu cliente o escribe cantidades y productos.
+              Revisaremos las medidas pendientes.
+            </p>
+            <button
+              className="sample"
+              disabled={busy}
+              onClick={() => send(example)}
+            >
+              <small>PROBAR CON UN EJEMPLO</small>
+              {example}
+              <ChevronRight />
+            </button>
+          </>
+        ) : (
+          messages.map((value, i) => (
+            <div className="bubble" key={i}>
+              {value}
+            </div>
+          ))
+        )}
+        {lines.length > 0 && (
+          <div className="answer" aria-live="polite">
+            {approved ? (
+              "Presupuesto aprobado. Ya puedes abrir el PDF."
+            ) : review ? (
+              "Revisión manual activada. Elige la referencia correcta en la cotización."
+            ) : question ? (
+              <>
+                <b>
+                  {question.options.length
+                    ? "¿Cuál necesitas?"
+                    : "¿Qué referencia corresponde?"}
+                </b>
+                <p>“{question.raw}”</p>
+                {question.options.map((sku) => {
+                  const product = findProduct(sku);
+                  if (!product) return null;
+                  return (
+                    <button
+                      className="option"
+                      key={sku}
+                      onClick={() => updateLine(pendingIndex, { sku })}
+                    >
+                      {product.name} <b>{money(product.cents)}</b>
+                    </button>
+                  );
+                })}
+                <button onClick={onReview}>
+                  <UserRound />
+                  Revisar manualmente
+                </button>
+              </>
+            ) : (
+              "Todas las líneas tienen producto. Verifica referencias y cantidades antes de aprobar."
+            )}
+          </div>
+        )}
+      </div>
+      <form
+        className="compose"
+        onSubmit={(e) => {
+          e.preventDefault();
+          send(text);
+        }}
+      >
+        <textarea
+          aria-label="Lista de productos"
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          onKeyDown={(e) => {
+            if (!busy && e.key === "Enter" && !e.shiftKey) {
+              e.preventDefault();
+              send(text);
+            }
+          }}
+          placeholder="Ej. 2 tubos de PVC, 4 codos…"
+        />
+        <button
+          className="primary"
+          aria-label="Agregar lista"
+          disabled={busy || !text.trim()}
+        >
+          <ArrowUp />
+        </button>
+      </form>
+    </section>
+  );
+}

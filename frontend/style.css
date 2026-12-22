@@ -1,0 +1,439 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  font:
+    15px/1.5 "Segoe UI",
+    sans-serif;
+  color: #17352e;
+  background: #f4f6f1;
+}
+button,
+input,
+textarea,
+a {
+  font: inherit;
+  color: inherit;
+}
+button,
+a,
+.primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  text-decoration: none;
+  background: none;
+  font-weight: 600;
+  border: 0;
+  border-radius: 10px;
+  padding: 9px;
+}
+button:hover {
+  background: #edf3ed;
+}
+button:disabled {
+  opacity: 0.48;
+  cursor: default;
+}
+svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+header,
+nav,
+.brand,
+.shop,
+.row,
+.bar,
+.who,
+h2,
+.customer,
+.manual,
+.compose,
+.count {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+header,
+.row,
+.bar,
+.count {
+  justify-content: space-between;
+}
+header {
+  padding: 16px 5%;
+  color: white;
+  background: #103d34;
+}
+.brand {
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -1px;
+  gap: 0;
+}
+.brand svg,
+.mascot svg {
+  color: #caef85;
+  width: 41px;
+  height: 41px;
+  margin-right: 8px;
+}
+.brand span {
+  color: #caef85;
+}
+nav button {
+  color: #d2e1d8;
+  font-size: 14px;
+  padding: 10px 16px;
+}
+nav button[aria-pressed="true"],
+nav button:hover {
+  background: #29564b;
+  color: white;
+}
+.shop {
+  font-size: 14px;
+}
+main {
+  max-width: 1280px;
+  padding: 36px 4%;
+  margin: auto;
+}
+small,
+footer {
+  font-size: 13px;
+  color: #63756e;
+  display: block;
+  font-weight: 400;
+}
+.bar small,
+.sample small {
+  font-size: 11px;
+  letter-spacing: 1.5px;
+  font-weight: 700;
+}
+h1 {
+  font-size: 34px;
+  letter-spacing: -1.3px;
+  margin: 3px 0 0;
+}
+h2 {
+  font-size: 20px;
+  letter-spacing: -0.6px;
+  margin: 0;
+}
+.grid {
+  display: grid;
+  grid-template-columns: 0.87fr 1.13fr;
+  gap: 22px;
+}
+.bar {
+  margin-bottom: 24px;
+}
+section {
+  background: white;
+  border: 1px solid #dfe5dc;
+  padding: 26px;
+  border-radius: 20px;
+  min-width: 0;
+  box-shadow: 0 4px 10px #103d3404;
+}
+.primary {
+  background: #103d34;
+  color: white;
+  padding: 12px 18px;
+}
+.primary:hover {
+  background: #205e50;
+}
+.mascot {
+  background: #103d34;
+  display: flex;
+  padding: 3px;
+  border-radius: 15px;
+}
+.mascot svg {
+  margin: 0;
+}
+.chat {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+.thread {
+  flex: 1;
+  min-height: 285px;
+  max-height: 540px;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+.sample {
+  position: relative;
+  display: block;
+  text-align: left;
+  line-height: 1.7;
+  padding: 20px 40px 20px 20px;
+  background: #eef5e7;
+  font-weight: 500;
+  margin-top: 24px;
+}
+.sample small {
+  margin-bottom: 8px;
+}
+.sample svg {
+  position: absolute;
+  right: 12px;
+  top: 45%;
+}
+.bubble {
+  white-space: pre-wrap;
+  background: #e9f5dd;
+  margin: 0 0 15px 8%;
+  padding: 17px;
+  border-radius: 18px 18px 3px 18px;
+}
+.answer {
+  padding: 10px 0;
+}
+.answer p {
+  margin: 5px 0;
+  color: #63756e;
+}
+.option {
+  justify-content: space-between;
+  width: 100%;
+  border: 1px solid #d4dfd9;
+  margin: 5px 0;
+  padding: 12px;
+}
+.compose,
+.customer,
+.manual input,
+.picker input {
+  border: 1px solid #d7e1da;
+  border-radius: 12px;
+  padding: 11px;
+}
+.compose:focus-within,
+.customer:focus-within {
+  outline: 2px solid #55947d;
+}
+.compose textarea,
+.customer input {
+  border: none;
+  outline: none;
+  background: none;
+  flex: 1;
+  resize: none;
+  min-width: 0;
+}
+.compose button {
+  padding: 12px;
+}
+.customer {
+  margin: 20px 0;
+  color: #436357;
+}
+.status {
+  background: #e6f4db;
+  padding: 5px 12px;
+  font-size: 13px;
+  border-radius: 20px;
+}
+.warn,
+[role="alert"] {
+  background: #fff1d7;
+  color: #88541e;
+}
+[role="alert"] {
+  padding: 12px;
+}
+.line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 100px 79px 24px;
+  gap: 8px;
+  align-items: center;
+  border-bottom: 1px solid #ecf0ec;
+  padding: 13px 0;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.line button {
+  padding: 3px;
+}
+.line .product {
+  text-align: left;
+  justify-content: start;
+  overflow-wrap: anywhere;
+}
+.product i {
+  background: #eff3ed;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 37px;
+  flex: none;
+  color: #426b5b;
+}
+.count {
+  border: 1px solid #e1e7df;
+  border-radius: 8px;
+  gap: 2px;
+}
+.count svg {
+  width: 14px;
+}
+.count button {
+  padding: 7px 5px;
+}
+.line b,
+.head span:last-child {
+  text-align: right;
+}
+.head {
+  font-size: 12px;
+  color: #63756e;
+  padding: 0 0 9px;
+}
+.head span:nth-child(2) {
+  text-align: center;
+}
+.add {
+  margin: 10px 0;
+  color: #22674c;
+}
+.total {
+  padding: 18px 0 3px;
+  border-top: 1px solid #dee7de;
+}
+.total strong {
+  font-size: 30px;
+  letter-spacing: -1px;
+}
+.full,
+section > a {
+  margin-top: 20px;
+  width: 100%;
+}
+.row,
+.manual {
+  flex-wrap: wrap;
+}
+.entry {
+  padding: 15px 0;
+  border-top: 1px solid #e3e8df;
+}
+.manual,
+.preview {
+  padding: 20px 0;
+}
+.manual input {
+  width: 20%;
+  flex: 1;
+  min-width: 110px;
+}
+.picker {
+  max-height: 240px;
+  overflow: auto;
+  margin: 12px 0;
+}
+.picker input {
+  width: 66%;
+}
+footer {
+  text-align: center;
+  margin-top: 26px;
+}
+@media (max-width: 980px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
+  .thread {
+    min-height: 0;
+  }
+  .shop {
+    display: none;
+  }
+  .chat {
+    gap: 16px;
+  }
+}
+@media (max-width: 620px) {
+  header {
+    flex-wrap: wrap;
+    padding: 9px 4%;
+    gap: 5px;
+  }
+  .brand {
+    font-size: 21px;
+  }
+  .brand svg {
+    width: 32px;
+  }
+  .shop {
+    display: flex;
+    font-size: 12px;
+  }
+  nav {
+    order: 3;
+    width: 100%;
+    gap: 0;
+    justify-content: space-between;
+  }
+  nav button {
+    padding: 9px 5px;
+    font-size: 13px;
+    gap: 4px;
+  }
+  main {
+    padding: 22px 3%;
+  }
+  h1 {
+    font-size: 23px;
+  }
+  .bar small {
+    font-size: 9px;
+  }
+  .bar {
+    margin-bottom: 15px;
+  }
+  section {
+    padding: 16px;
+    border-radius: 15px;
+  }
+  .product i {
+    display: none;
+  }
+  .line {
+    grid-template-columns: minmax(0, 1fr) 81px 54px 18px;
+    gap: 4px;
+    font-size: 13px;
+  }
+  .line small {
+    font-size: 11px;
+  }
+  .count button {
+    padding: 8px 2px;
+  }
+  .primary {
+    padding: 11px;
+  }
+  .customer {
+    max-width: 100%;
+  }
+  .grid {
+    gap: 12px;
+  }
+  .row {
+    gap: 7px;
+  }
+  h2 {
+    font-size: 18px;
+  }
+}
