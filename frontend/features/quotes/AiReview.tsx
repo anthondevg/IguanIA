@@ -35,7 +35,28 @@ export function AiReview({ materiales, editor }: Props) {
         Compara con tu pedido. Confirma cada cantidad y verifica el uso y la
         medida antes de elegir una referencia.
       </p>
-      <blockquote>{editor.ai.variables}</blockquote>
+      <blockquote>{editor.ai.variables?.texto}</blockquote>
+      {editor.ai.data?.busquedas.length ? (
+        <details className="consultas-iggy" open>
+          <summary>
+            Consultas de Iggy · {editor.ai.data.turnos} llamadas al modelo
+          </summary>
+          <ol>
+            {editor.ai.data.busquedas.map(
+              ({ consulta, referencias }, index) => (
+                <li key={index}>
+                  <b>{consulta}</b> →{" "}
+                  {referencias.join(", ") || "Sin coincidencias"}
+                </li>
+              ),
+            )}
+          </ol>
+          <small>
+            El catálogo aporta las referencias y los precios. Confirma la
+            alternativa adecuada.
+          </small>
+        </details>
+      ) : null}
       {materiales.map((material, index) => (
         <fieldset key={index}>
           <legend>{material.producto}</legend>

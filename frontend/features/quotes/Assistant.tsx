@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { ArrowUp, ChevronRight, CircleHelp, UserRound } from "lucide-react";
 import { AiReview } from "./AiReview";
-import { Sparkles } from "lucide-react";
+import { Search, Sparkles } from "lucide-react";
 import { Iggy } from "../../shared/Iggy";
 import { money } from "../../shared/money";
 import type { QuoteEditor } from "./useQuote";
@@ -54,7 +54,7 @@ export function Assistant({ editor, busy, onReview }: Props) {
         </button>
       </div>
       {editor.ai.data ? (
-        <AiReview materiales={editor.ai.data} editor={editor} />
+        <AiReview materiales={editor.ai.data.materiales} editor={editor} />
       ) : (
         <>
           <div className="thread" ref={thread}>
@@ -159,13 +159,28 @@ export function Assistant({ editor, busy, onReview }: Props) {
             </button>
           </form>
           <div className="ai-action">
-            <button disabled={busy || !text.trim()} onClick={editor.interpret}>
+            <button
+              disabled={busy || !text.trim()}
+              onClick={() => editor.interpret(false)}
+            >
               <Sparkles />
-              {editor.ai.isPending ? "Interpretando…" : "Interpretar con IA"}
+              {editor.ai.isPending && !editor.ai.variables?.conCatalogo
+                ? "Interpretando…"
+                : "Interpretar con IA"}
+            </button>
+            <button
+              disabled={busy || !text.trim()}
+              onClick={() => editor.interpret(true)}
+            >
+              <Search />
+              {editor.ai.isPending && editor.ai.variables?.conCatalogo
+                ? "Consultando catálogo…"
+                : "Consultar catálogo con IA"}
             </button>
             <small>
-              Solo este botón envía el mensaje a OpenAI. Omite datos personales.
-              Enter usa las reglas locales.
+              Ambos modos de IA envían el mensaje a OpenAI. Consultar catálogo
+              también comparte nombres y códigos candidatos. Omite datos
+              personales. Enter usa reglas locales.
             </small>
           </div>
         </>

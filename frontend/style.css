@@ -552,3 +552,16 @@ footer {
 .quote-review-panel[inert] {
   opacity: 0.7;
 }
+
+.consultas-iggy {
+  border: 1px solid #d5e4cb;
+  padding: 12px;
+  border-radius: 12px;
+}
+.consultas-iggy summary {
+  font-weight: 600;
+  cursor: pointer;
+}
+.consultas-iggy ol {
+  padding-left: 20px;
+}

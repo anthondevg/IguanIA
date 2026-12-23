@@ -4,7 +4,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ApiError } from "../../shared/http";
 import { catalogQuery, type Product } from "../catalog";
 import {
-  interpretOrder,
+  analizarPedido,
   approveQuote,
   historyQuery,
   parseRequest,
@@ -49,10 +49,13 @@ export function useQuote(products: Product[], history: SavedQuote[]) {
     },
   });
 
-  const ai = useMutation({ mutationFn: interpretOrder, retry: false });
+  const ai = useMutation({ mutationFn: analizarPedido, retry: false });
   function acceptSuggestions(rows: Line[]) {
     if (!ai.variables) return;
-    edit({ lines: [...lines, ...rows], messages: [...messages, ai.variables] });
+    edit({
+      lines: [...lines, ...rows],
+      messages: [...messages, ai.variables.texto],
+    });
     setText("");
   }
 
@@ -166,9 +169,9 @@ export function useQuote(products: Product[], history: SavedQuote[]) {
     draft,
     ai,
     acceptSuggestions,
-    interpret: () => {
+    interpret: (conCatalogo: boolean) => {
       clearErrors();
-      ai.mutate(text);
+      ai.mutate({ texto: text, conCatalogo });
     },
     error: ai.error ?? clarificationError ?? parse.error ?? approval.error,
     storageFailed,

@@ -33,6 +33,9 @@ async def test():
                 ]
             )
 
+        from tests.test_agente import simular
+
+        routes.consultar_catalogo = simular
         routes.extract = fake_extract
 
         async with httpx.AsyncClient(

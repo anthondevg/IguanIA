@@ -16,7 +16,13 @@ def interpret(
     productos: list[dict],
     aliases: dict[str, str],
 ) -> list[SugerenciaCatalogo]:
-    pedido = extract(texto)
+    return resolver_pedido(texto, extract(texto), productos, aliases)
+
+
+def resolver_pedido(
+    texto: str, pedido: PedidoExtraido, productos: list[dict], aliases: dict[str, str]
+) -> list[SugerenciaCatalogo]:
+    """Verifica fragmentos y medidas tanto para extracción directa como para herramientas."""
     if not pedido.materiales:
         raise BusinessError(
             "No identifiqué materiales. Incluye los productos que quieres cotizar."
@@ -38,9 +44,11 @@ def interpret(
                 "Revisa las cantidades. Deben ser enteros entre 1 y 9999."
             )
         frase = normalize(material.producto)
-        consulta = normalize(
-            " ".join(filter(None, [frase, material.diametro, material.unidad]))
-        )
+        # No duplicar una fracción que aparece tanto en el nombre como en el atributo.
+        diametro = normalize(material.diametro or "")
+        if diametro in frase.split():
+            diametro = ""
+        consulta = normalize(" ".join(filter(None, [frase, diametro, material.unidad])))
         opciones = find_options(consulta.split(), consulta, productos)
         alias = None
         if not opciones and frase in aliases:

@@ -9,7 +9,7 @@ La prioridad actual es la IA aplicada en modo asistido. Las siete etapas y sus c
 | 1 | FastAPI y SQLite locales | Supabase, roles y pruebas entre dos comercios |
 | 2 | Catálogo, Excel y CSV | Verificación con 1.000 referencias |
 | 3 | Pedido editable, historial, PDF y comprobación de precios | Historial por cliente y revisiones |
-| 4 | Extracción con OpenAI, búsqueda léxica, alias revisados y primera evaluación | Búsqueda híbrida, ranking y conjunto de 200 casos |
+| 4 | Extracción con OpenAI, Tool Calling de solo lectura, búsqueda léxica, alias revisados y primera evaluación | Búsqueda híbrida, ranking y conjunto de 200 casos |
 | 5–7 | Planificadas | Multimodalidad, VES, canales públicos y piloto |
 
 **Próximo experimento.** Comparar el buscador léxico con recuperación semántica sobre los mismos pedidos. Separar errores de extracción, búsqueda y aclaración. Medir si el SKU correcto aparece entre los cinco candidatos antes de cambiar el buscador del producto.

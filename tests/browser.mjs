@@ -153,6 +153,20 @@ try {
   await p.locator("strong").filter({ hasText: "$18,00" }).waitFor();
   assert.equal(await p.locator(".count").count(), 1);
   console.log("PASS: AI preview, missing quantity, recovery, draft");
+  await message.fill("dos tubos PVC");
+  await click("Consultar catálogo con IA");
+  await p.getByText("Consultas de Iggy · 2 llamadas al modelo").waitFor();
+  await p
+    .locator(".consultas-iggy")
+    .filter({ hasText: "PV12, PV34" })
+    .waitFor();
+  assert.equal(await p.getByRole("spinbutton").inputValue(), "2");
+  assert.equal(await p.getByRole("combobox").inputValue(), "");
+  assert(await p.evaluate(() => document.documentElement.scrollWidth <= 375));
+  await p.getByRole("combobox").selectOption("PV34");
+  await add.click();
+  await p.locator("strong").filter({ hasText: "$34,00" }).waitFor();
+  console.log("PASS: consultas del agente, ambigüedad y precio local");
   assert.deepEqual(errors, []);
   console.log(
     "PASS: Chrome, mobile width, parse, ambiguity, approve, edit, history, import, duplicate, reload, delayed history, back/forward",

@@ -14,6 +14,14 @@ Prueba con «De cemento gris necesito cinco sacos y unos tubos de PVC para aguas
 
 El modelo por defecto es `gpt-4.1-mini` y se puede cambiar con `IGUANIA_MODEL`. El límite local es de 30 intentos por hora por proceso, configurable con `IGUANIA_AI_PER_HOUR`. La prueba manual `python -m tests.eval_iggy` usa tres llamadas reales independientes del límite HTTP. Las pruebas habituales no necesitan clave.
 
+## Consultar catálogo con IA
+
+Escribe «Necesito dos tubos de PVC y tres cabillas de media» y pulsa **Consultar catálogo con IA**. En la revisión verás los términos buscados, los SKU encontrados y el número de llamadas al modelo. Los precios proceden del catálogo local y debes elegir cada referencia.
+
+Este modo envía a OpenAI el mensaje y los nombres y códigos de los productos candidatos. La herramienta no devuelve precios ni el historial de clientes. Cada turno consume una llamada del límite horario. Hay un máximo de tres turnos y seis búsquedas de materiales por solicitud. La evaluación opcional `python -m tests.eval_agente` utiliza datos ficticios y hasta tres llamadas facturables fuera del límite HTTP.
+
+[Cómo funciona el bucle de herramientas](ARQUITECTURA.md#consultas-con-herramientas)
+
 ## Inicio rápido en Windows
 
 Instala Python 3.12 y Node.js 22. Abre `Iniciar-IguanIA.cmd` y mantén la consola abierta. La primera ejecución crea el entorno virtual e instala y compila el cliente si hace falta. El servidor intenta usar `http://127.0.0.1:8033` y abre otro puerto si está ocupado. Consulta Swagger en `/docs` del mismo servidor.

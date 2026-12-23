@@ -41,3 +41,22 @@ export type SugerenciaCatalogo = z.infer<typeof esquemaSugerencia>;
 export function interpretOrder(text: string) {
   return request("ai/interpret", esquemaSugerencia.array().min(1), { text });
 }
+
+const respuestaAgente = z.object({
+  materiales: esquemaSugerencia.array().min(1),
+  busquedas: z.array(
+    z.object({ consulta: z.string(), referencias: z.array(z.string()) }),
+  ),
+  turnos: z.int().positive(),
+});
+export async function analizarPedido({
+  texto,
+  conCatalogo,
+}: {
+  texto: string;
+  conCatalogo: boolean;
+}) {
+  if (conCatalogo)
+    return request("ai/consultar", respuestaAgente, { text: texto });
+  return { materiales: await interpretOrder(texto), busquedas: [], turnos: 1 };
+}

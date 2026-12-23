@@ -8,6 +8,7 @@ from fastapi import APIRouter, HTTPException
 from backend.catalog import aliases, repository
 from backend.catalog.models import RequestText
 
+from .agente import ResultadoAgente, consultar_catalogo
 from .extraction import ProviderUnavailable, extract
 from .modelos import SugerenciaCatalogo
 from .service import interpret
@@ -43,3 +44,15 @@ def interpret_order(body: RequestText) -> list[SugerenciaCatalogo]:
         raise HTTPException(
             503, f"{error} Tu pedido sigue disponible para el modo local."
         ) from error
+
+
+@router.post("/consultar")
+def consultar(body: RequestText) -> ResultadoAgente:
+    if not body.text.strip():
+        raise HTTPException(422, "Escribe un pedido.")
+    try:
+        return consultar_catalogo(
+            body.text, repository.list_products(), aliases.active_aliases(), check_limit
+        )
+    except ProviderUnavailable as error:
+        raise HTTPException(503, f"{error} Puedes usar las reglas locales.") from error

@@ -79,3 +79,19 @@ El esquema que recibe OpenAI está en español. En el límite HTTP se conservan 
 | Ejemplo de cuatro productos de la aplicación | Correcto | Correcto |
 
 Resultado de una ejecución local, 1/3 frente a 3/3. Las reglas usan la primera palabra para estimar cantidad y pueden tomar una unidad por defecto. El modelo identificó cinco sacos al final de la frase y devolvió `null` para «unos tubos». Los resultados del modelo pueden cambiar. Estos casos sirvieron para ajustar la extracción y no constituyen una muestra independiente.
+
+
+## Consultas con herramientas
+
+Compara los dos endpoints de [routes.py](backend/ai/routes.py). En `/api/ai/interpret`, el modelo extrae un pedido y termina su trabajo antes de la búsqueda. En `/api/ai/consultar`, recibe los resultados de la herramienta y puede reformular una búsqueda que no encontró productos.
+
+Sigue [agente.py](backend/ai/agente.py) en este orden.
+
+1. `HERRAMIENTA` publica el contrato de `buscar_productos` mediante el esquema de `PedidoExtraido`. El modelo solo conoce esta operación de lectura.
+2. `ejecutar_bucle` distingue solicitudes de función y respuestas finales. Conserva los eventos del turno y relaciona cada resultado con su solicitud mediante `call_id`. Como se usa `store=False`, el backend reenvía el contexto explícitamente.
+3. `ejecutar_herramienta` valida el nombre y los argumentos, busca en una copia del catálogo local y devuelve únicamente los candidatos por fragmento. El modelo puede ensayar un sinónimo ante un resultado vacío, conservando atributos y cantidad.
+4. `finalizar` comprueba que cada SKU pertenece a los candidatos de esa línea. El modelo puede ordenar alternativas o abstenerse. El vendedor elige y Python vuelve a verificar el precio al aprobar.
+
+La validación detecta omisiones entre las búsquedas y la respuesta final. Si el modelo omitió un producto desde la primera lectura, el vendedor debe detectarlo al comparar con el original. La búsqueda sigue siendo léxica. Los fragmentos literales idénticos no se distinguen como líneas separadas en este modo.
+
+Para ver una ejecución sin coste, corre `python -m unittest tests.test_agente -v`. La prueba de reformulación simula dos búsquedas y tres turnos. La prueba de referencia inventada verifica que Python rechaza el resultado.
