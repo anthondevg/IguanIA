@@ -30,7 +30,13 @@ Este modo envía a OpenAI el mensaje y los nombres y códigos de los productos c
 
 Enter sigue siendo local. Para desactivar la búsqueda híbrida inicia el servidor con IGUANIA_HIBRIDA=0. Las reglas locales evitan llamadas a OpenAI, pero aún necesitan la base de datos.
 
-Prueba de integración sin OpenAI con `python -m tests.pgvector_local`. Para comparar los cuatro métodos usa `python -m tests.eval_hibrida` con el catálogo inicial indexado y la clave configurada. Esta evaluación consume una llamada de embeddings.
+Prueba de integración sin OpenAI con `python -m tests.pgvector_local`. Para comparar los cuatro métodos usa `python -m tests.eval_hibrida` con los 10 productos iniciales y los 90 del [catálogo de demostración](demo/catalogo.csv) indexados y la clave configurada. Esta evaluación consume una llamada de embeddings.
+
+### Pedidos de prueba
+
+Los precios de la demo son ficticios en USD. En una instalación con los 10 productos iniciales puedes importar los 90 adicionales del CSV desde Catálogo y actualizar el índice. Evita reimportar si has cambiado precios, porque la importación actualiza referencias por SKU.
+
+En la pantalla de Iggy elige **Cargar pedido de prueba**. Puedes modificar el texto antes de pulsar **Consultar catálogo con IA**. Usa **Volver al mensaje** para repetir sin añadir líneas al borrador. Comprueba que el ejemplo de herramientas ofrezca BM08 y BD06 en ese orden de líneas, que el de electricidad distinga FO13 de FO12 y que la cortadora láser quede sin opciones. La prueba de recuperación mide candidatos antes de la selección del modelo.
 
 ## Configurar Neon antes de arrancar
 

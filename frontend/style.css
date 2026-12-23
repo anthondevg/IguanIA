@@ -173,6 +173,17 @@ section {
   overflow: auto;
   overflow-wrap: anywhere;
 }
+.demo-orders {
+  width: 100%;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid #ccdcd3;
+  border-radius: 12px;
+  background: #f7faf6;
+  color: #103d34;
+  font: inherit;
+  cursor: pointer;
+}
 .sample {
   position: relative;
   display: block;

@@ -3,8 +3,8 @@
 from backend.busqueda.hibrida import Buscador
 from backend.busqueda.indice import vectores
 from backend.catalog.parser import find_options
+from backend.catalog.repository import list_products
 from backend.catalog.text import normalize
-from backend.database import INITIAL_PRODUCTS
 
 CASOS = [
     ("cemento", {"CE42"}),
@@ -16,13 +16,28 @@ CASOS = [
     ("pintura blanca", {"PB01"}),
     ("barra de acero para refuerzo", {"CA12"}),
     ("herramienta para pintar paredes", {"RO01", "BR02"}),
-    ("arena lavada", set()),
-    ("martillo", set()),
+    ("arena lavada", {"AN01"}),
+    ("martillo", {"MA16", "MA20"}),
+    ("broca para concreto de 8 mm", {"BM08"}),
+    ("bombillo LED 12 W luz cálida", {"FO13"}),
+    ("cinta para sellar roscas", {"TF12"}),
+    ("taladro inalámbrico", {"TA02"}),
+    ("cinta métrica de 5 metros", {"FM05"}),
+    ("codo de media 45 grados", {"CO45M"}),
+    ("cortadora láser industrial", set()),
+    ("nevera de dos puertas", set()),
 ]
 
 
 def evaluar():
-    productos = [{"sku": sku, "name": nombre} for sku, nombre, _ in INITIAL_PRODUCTS]
+    productos = list_products()
+    faltantes = set().union(*(esperados for _, esperados in CASOS)) - {
+        p["sku"] for p in productos
+    }
+    if faltantes:
+        raise RuntimeError(
+            f"Faltan productos de la demo en el catálogo: {sorted(faltantes)}"
+        )
     textos = [normalize(texto) for texto, _ in CASOS]
     cache = dict(zip(textos, vectores(textos), strict=True))
     buscador = Buscador(productos, generar=lambda lote: [cache[t] for t in lote])

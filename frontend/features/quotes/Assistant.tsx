@@ -8,6 +8,34 @@ import type { QuoteEditor } from "./useQuote";
 const example =
   "Necesito 5 sacos de cemento, 3 cabillas de media, 2 tubos de PVC y un galón de pintura blanca.";
 
+const pedidosDePrueba = [
+  [
+    "Plomería · medidas",
+    "Necesito 2 tubos de PVC de media y 4 codos de tres cuartos a 90 grados.",
+  ],
+  [
+    "Herramientas · material",
+    "Dame 2 brocas para concreto de 8 mm y una broca para madera de 6 mm.",
+  ],
+  [
+    "Electricidad · variantes",
+    "Cotízame 4 bombillos LED de 12 W de luz cálida y 2 de 12 W de luz fría.",
+  ],
+  [
+    "Lenguaje cotidiano",
+    "¿Tienes algo para sellar las roscas de las tuberías? Necesito dos rollos.",
+  ],
+  [
+    "Pedido ambiguo",
+    "Quiero un martillo y pintura blanca. ¿Qué opciones tienes?",
+  ],
+  [
+    "Pedido con varios productos",
+    "Cotiza un taladro inalámbrico, un par de guantes de cuero y unas gafas de protección.",
+  ],
+  ["Producto fuera del catálogo", "Necesito una cortadora láser industrial."],
+];
+
 type Props = { editor: QuoteEditor; busy: boolean; onReview: () => void };
 export function Assistant({ editor, busy, onReview }: Props) {
   const {
@@ -125,6 +153,38 @@ export function Assistant({ editor, busy, onReview }: Props) {
               </div>
             )}
           </div>
+          {!question && (
+            <select
+              className="demo-orders"
+              aria-label="Cargar pedido de prueba"
+              disabled={busy}
+              value={
+                pedidosDePrueba.some(([, pedido]) => pedido === text)
+                  ? text
+                  : ""
+              }
+              onChange={(event) => {
+                if (
+                  text.trim() &&
+                  !pedidosDePrueba.some(([, pedido]) => pedido === text) &&
+                  !window.confirm(
+                    "¿Reemplazar el mensaje escrito por el ejemplo?",
+                  )
+                )
+                  return;
+                setText(event.target.value);
+              }}
+            >
+              <option value="" disabled>
+                Cargar pedido de prueba…
+              </option>
+              {pedidosDePrueba.map(([nombre, pedido]) => (
+                <option key={nombre} value={pedido}>
+                  {nombre}
+                </option>
+              ))}
+            </select>
+          )}
           <form
             className="compose"
             onSubmit={(e) => {

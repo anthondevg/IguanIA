@@ -52,6 +52,11 @@ try {
   });
   await p.goto("http://localhost/");
   const click = (t) => p.getByText(t, { exact: false }).first().click();
+  const ejemplos = p.getByLabel("Cargar pedido de prueba");
+  await ejemplos.selectOption({ label: "Herramientas · material" });
+  const mensaje = p.getByLabel("Lista de productos");
+  assert.match(await mensaje.inputValue(), /brocas para concreto/);
+  await mensaje.fill("");
   await click("Probar con un ejemplo");
   await p.locator(".option").first().waitFor();
   assert.match(await p.locator("strong").innerText(), /87,00/);

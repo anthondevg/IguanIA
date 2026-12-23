@@ -1,0 +1,91 @@
+SKU;Nombre;Precio
+PV10;Tubo PVC 1″ · 3 m;10.50
+PV20;Tubo PVC sanitario 2″ · 3 m;14.50
+PV40;Tubo PVC sanitario 4″ · 3 m;27.00
+CP12;Tubo CPVC ½″ · 3 m;8.25
+CP34;Tubo CPVC ¾″ · 3 m;11.25
+CO45M;Codo PVC ½″ · 45°;0.85
+CO45T;Codo PVC ¾″ · 45°;1.15
+CO20;Codo PVC sanitario 2″ · 90°;2.90
+TE12;Tee PVC ½″;0.90
+TE34;Tee PVC ¾″;1.25
+UN12;Unión PVC ½″;0.65
+UN34;Unión PVC ¾″;0.95
+LL12;Llave de paso de bola ½″;6.90
+LL34;Llave de paso de bola ¾″;8.50
+TF12;Cinta de teflón para roscas ½″ · 10 m;0.95
+AD02;Adhesivo PVC 237 ml;7.80
+AD03;Adhesivo CPVC 118 ml;6.75
+SI01;Silicona transparente para baños 280 ml;5.40
+SI02;Silicona blanca para baños 280 ml;5.60
+DE01;Destapador de cañerías de goma;4.50
+MA16;Martillo de uña 16 oz;9.50
+MA20;Martillo de uña 20 oz;12.00
+MG01;Mazo de goma 16 oz;7.25
+DT01;Destornillador plano 6 mm;3.50
+DT02;Destornillador de estrella Phillips PH2;4.25
+AL01;Alicate universal 8″;8.20
+AL02;Alicate de corte diagonal 6″;7.30
+AL03;Alicate de punta larga 6″;7.50
+LA08;Llave ajustable 8″;8.90
+LA12;Llave ajustable 12″;12.75
+FM05;Flexómetro cinta métrica 5 m;4.95
+FM08;Flexómetro cinta métrica 8 m;7.45
+NV01;Nivel de burbuja 60 cm;9.90
+SR01;Serrucho para madera 20″;11.70
+AR01;Arco de segueta para metal 12″;8.90
+TA01;Taladro percutor con cable 650 W;49.00
+TA02;Taladro inalámbrico con batería 18 V;86.00
+BM06;Broca para concreto 6 mm;2.20
+BM08;Broca para concreto 8 mm;2.65
+BH06;Broca para metal HSS 6 mm;3.20
+BH08;Broca para metal HSS 8 mm;3.90
+BD06;Broca para madera 6 mm;2.10
+BD08;Broca para madera 8 mm;2.35
+ES01;Espátula de acero 3″;3.50
+CU01;Cúter retráctil 18 mm;3.10
+PB02;Pintura blanca satinada · galón;23.00
+PB03;Pintura blanca mate · cuñete 5 galones;79.00
+PA01;Pintura azul mate · galón;19.00
+PG01;Pintura gris exterior · galón;22.00
+ES02;Esmalte negro brillante para metal · litro;10.75
+ES03;Esmalte blanco brillante para metal · litro;10.75
+BR01;Brocha 1″;2.25
+BR03;Brocha 3″;4.50
+RO04;Rodillo de espuma 4″;3.80
+RO09;Rodillo de felpa para paredes 9″;8.50
+BA01;Bandeja para rodillo de pintura 9″;3.95
+CM01;Cinta de enmascarar para pintura 24 mm;1.95
+CM02;Cinta de enmascarar para pintura 48 mm;3.50
+LI80;Lija para madera grano 80;0.65
+LI22;Lija para madera grano 220;0.75
+EL01;Cinta aislante negra 18 m;1.90
+EL02;Cinta aislante roja 18 m;2.00
+CA14;Cable de cobre calibre 14 AWG negro · metro;0.65
+CB12;Cable de cobre calibre 12 AWG negro · metro;0.95
+CB14;Cable de cobre calibre 14 AWG rojo · metro;0.70
+TO01;Tomacorriente doble con tierra 15 A;3.25
+IN01;Interruptor sencillo de pared;2.10
+IN02;Interruptor doble de pared;3.60
+FO09;Bombillo LED 9 W luz cálida;2.35
+FO12;Bombillo LED 12 W luz fría;3.20
+FO13;Bombillo LED 12 W luz cálida;3.40
+EX05;Extensión eléctrica 5 m;9.50
+EX10;Extensión eléctrica 10 m;16.90
+MU01;Multímetro digital;18.00
+PE01;Pelacables manual;7.70
+CE25;Cemento blanco · saco 25 kg;14.50
+AN01;Arena lavada · saco 25 kg;3.80
+GR01;Grava · saco 25 kg;4.10
+YE01;Yeso en polvo · saco 20 kg;7.50
+CA38;Cabilla de acero 3/8″ · 12 m;6.25
+CA58;Cabilla de acero 5/8″ · 12 m;12.50
+CL02;Clavos para madera 2″ · caja 100 unidades;3.75
+CL03;Clavos para madera 3″ · caja 100 unidades;5.20
+TM01;Tornillo para madera 4 x 30 mm · caja 50 unidades;3.10
+TM02;Tornillo para madera 4 x 50 mm · caja 50 unidades;4.00
+TL06;Taco de nylon 6 mm · bolsa 20 unidades;1.60
+TL08;Taco de nylon 8 mm · bolsa 20 unidades;2.10
+GU01;Guantes de trabajo de cuero · par;6.75
+GF01;Gafas de protección transparentes;3.80
+CS01;Casco de seguridad amarillo;8.50
