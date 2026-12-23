@@ -16,6 +16,13 @@ La prioridad actual es la IA aplicada en modo asistido. Las siete etapas y sus c
 
 [Guía del flujo de IA](ARQUITECTURA.md#interpretación-asistida) · [Evaluación reproducible](tests/eval_iggy.py)
 
+## Pendiente de hacer · Arquitectura multiproveedor y benchmark
+
+- [ ] Definir el contrato `ProveedorIA` con adaptadores para OpenAI, Claude y Gemini que devuelvan `PedidoExtraido`.
+- [ ] Comparar los tres proveedores con los mismos pedidos etiquetados, incluidos regionalismos venezolanos, cantidades ambiguas y medidas incompatibles.
+- [ ] Medir precisión de extracción, datos inventados, latencia p95 y coste por pedido. Evaluar la selección de herramientas cuando esté disponible Tool Calling.
+- [ ] Documentar resultados, modelos y condiciones de prueba para justificar qué proveedor conviene a IguanIA.
+
 ## Diseño inicial
 
 **20 diciembre 2026 · Diseño previo a implementación**
