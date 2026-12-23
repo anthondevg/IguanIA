@@ -5,8 +5,9 @@ import os
 from collections.abc import Callable
 
 from openai import OpenAI, OpenAIError
-from pydantic import BaseModel, ConfigDict, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
+from backend.busqueda.hibrida import Buscador, habilitado
 from backend.errors import BusinessError
 
 from .extraction import INSTRUCTIONS, ProviderUnavailable
@@ -47,6 +48,9 @@ class RespuestaModelo(BaseModel):
 
 
 class Busqueda(BaseModel):
+    modo: str = "local"
+    lexicos: list[str] = Field(default_factory=list)
+    semanticos: list[str] = Field(default_factory=list)
     consulta: str
     referencias: list[str]
 
@@ -91,6 +95,7 @@ def ejecutar_herramienta(
     aliases: dict[str, str],
     encontrados: dict[str, SugerenciaCatalogo],
     busquedas: list[Busqueda],
+    buscador: Buscador | None = None,
 ) -> list[dict]:
     """El modelo solo recibe códigos y nombres de candidatos. No se exponen precios ni historial."""
     nombres = {p["sku"]: p["name"] for p in productos}
@@ -101,7 +106,7 @@ def ejecutar_herramienta(
         raise BusinessError(
             "Divide la consulta o usa Interpretar con IA. Máximo seis búsquedas."
         )
-    filas = resolver_pedido(texto, pedido, productos, aliases)
+    filas = resolver_pedido(texto, pedido, productos, aliases, buscador)
     datos = []
     for fila in filas:
         anterior = encontrados.get(fila.fragmento)
@@ -116,7 +121,16 @@ def ejecutar_herramienta(
                 "La IA repitió o modificó un material. Separa las líneas del pedido."
             )
         encontrados[fila.fragmento] = fila
-        busquedas.append(Busqueda(consulta=fila.producto, referencias=fila.opciones))
+        traza = buscador.trazas[len(busquedas)] if buscador else None
+        busquedas.append(
+            Busqueda(
+                consulta=fila.producto,
+                referencias=fila.opciones,
+                modo=traza.modo if traza else "local",
+                lexicos=traza.lexicos if traza else fila.opciones,
+                semanticos=traza.semanticos if traza else [],
+            )
+        )
         datos.append(
             {
                 "fragmento": fila.fragmento,
@@ -134,6 +148,7 @@ def ejecutar_bucle(
     aliases: dict[str, str],
     generar: Callable,
     limitar: Callable[[], None],
+    buscador: Buscador | None = None,
 ) -> ResultadoAgente:
     historial = [{"role": "user", "content": texto}]
     encontrados: dict[str, SugerenciaCatalogo] = {}
@@ -169,7 +184,7 @@ def ejecutar_bucle(
         historial.extend(respuesta.output)
         for llamada in llamadas:
             datos = ejecutar_herramienta(
-                llamada, texto, productos, aliases, encontrados, busquedas
+                llamada, texto, productos, aliases, encontrados, busquedas, buscador
             )
             historial.append(
                 {
@@ -192,7 +207,12 @@ def consultar_catalogo(
     try:
         with OpenAI(timeout=20, max_retries=0) as cliente:
             return ejecutar_bucle(
-                texto, productos, aliases, cliente.responses.parse, limitar
+                texto,
+                productos,
+                aliases,
+                cliente.responses.parse,
+                limitar,
+                Buscador(productos, limitar) if habilitado() else None,
             )
     except BusinessError:
         raise

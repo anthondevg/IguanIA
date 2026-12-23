@@ -179,8 +179,9 @@ export function Assistant({ editor, busy, onReview }: Props) {
             </button>
             <small>
               Ambos modos de IA envían el mensaje a OpenAI. Consultar catálogo
-              también comparte nombres y códigos candidatos. Omite datos
-              personales. Enter usa reglas locales.
+              también envía consultas para generar embeddings y comparte nombres
+              y códigos candidatos. Omite datos personales. Enter usa reglas
+              locales.
             </small>
           </div>
         </>

@@ -1,10 +1,15 @@
 import os
+import subprocess
 from collections import deque
 from threading import Lock
 from time import monotonic
 
+import psycopg
 from fastapi import APIRouter, HTTPException
+from openai import OpenAIError
+from pydantic import BaseModel
 
+from backend.busqueda.indice import sincronizar, vectores
 from backend.catalog import aliases, repository
 from backend.catalog.models import RequestText
 
@@ -56,3 +61,44 @@ def consultar(body: RequestText) -> ResultadoAgente:
         )
     except ProviderUnavailable as error:
         raise HTTPException(503, f"{error} Puedes usar las reglas locales.") from error
+
+
+class ConfirmacionIndice(BaseModel):
+    confirmar: bool
+
+
+sincronizando = Lock()
+
+
+@router.post("/indexar")
+def indexar(body: ConfirmacionIndice):
+    if not body.confirmar:
+        raise HTTPException(422, "Confirma el envío de nombres a OpenAI.")
+    if not os.getenv("OPENAI_API_KEY"):
+        raise HTTPException(503, "Configura la clave de OpenAI antes de indexar.")
+    if not sincronizando.acquire(blocking=False):
+        raise HTTPException(409, "La actualización del índice ya está en curso.")
+
+    def generar_lote(textos):
+        check_limit()
+        return vectores(textos)
+
+    try:
+        productos = repository.list_products()
+        return {
+            "actualizados": sincronizar(productos, generar_lote),
+            "total": len(productos),
+        }
+    except (
+        psycopg.Error,
+        OpenAIError,
+        ImportError,
+        OSError,
+        subprocess.SubprocessError,
+    ) as error:
+        raise HTTPException(
+            503,
+            "No se completó el índice. Revisa PostgreSQL, pgvector y la conexión a OpenAI.",
+        ) from error
+    finally:
+        sincronizando.release()

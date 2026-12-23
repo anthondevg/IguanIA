@@ -45,7 +45,13 @@ export function interpretOrder(text: string) {
 const respuestaAgente = z.object({
   materiales: esquemaSugerencia.array().min(1),
   busquedas: z.array(
-    z.object({ consulta: z.string(), referencias: z.array(z.string()) }),
+    z.object({
+      consulta: z.string(),
+      referencias: z.array(z.string()),
+      modo: z.string().default("local"),
+      lexicos: z.array(z.string()).default([]),
+      semanticos: z.array(z.string()).default([]),
+    }),
   ),
   turnos: z.int().positive(),
 });

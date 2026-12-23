@@ -92,6 +92,27 @@ Sigue [agente.py](backend/ai/agente.py) en este orden.
 3. `ejecutar_herramienta` valida el nombre y los argumentos, busca en una copia del catálogo local y devuelve únicamente los candidatos por fragmento. El modelo puede ensayar un sinónimo ante un resultado vacío, conservando atributos y cantidad.
 4. `finalizar` comprueba que cada SKU pertenece a los candidatos de esa línea. El modelo puede ordenar alternativas o abstenerse. El vendedor elige y Python vuelve a verificar el precio al aprobar.
 
-La validación detecta omisiones entre las búsquedas y la respuesta final. Si el modelo omitió un producto desde la primera lectura, el vendedor debe detectarlo al comparar con el original. La búsqueda sigue siendo léxica. Los fragmentos literales idénticos no se distinguen como líneas separadas en este modo.
+La validación detecta omisiones entre las búsquedas y la respuesta final. Si el modelo omitió un producto desde la primera lectura, el vendedor debe detectarlo al comparar con el original. Con el índice habilitado, buscar_productos usa búsqueda híbrida. Los fragmentos literales idénticos no se distinguen como líneas separadas en este modo.
 
 Para ver una ejecución sin coste, corre `python -m unittest tests.test_agente -v`. La prueba de reformulación simula dos búsquedas y tres turnos. La prueba de referencia inventada verifica que Python rechaza el resultado.
+
+
+## Cómo recupera productos Iggy
+
+1. **Indexación**. En `backend/busqueda/indice.py`, cada nombre se amplía con vocabulario de búsqueda cuando corresponde. Por ejemplo, «adhesivo» incorpora «pegamento» y «cola». PostgreSQL guarda el SKU, nombre original, versión, texto normalizado como tsvector en español y un embedding de 1536 dimensiones de text-embedding-3-small. Si cambia el vocabulario, incrementa VERSION y sincroniza de nuevo.
+2. **Consulta**. En `backend/busqueda/hibrida.py`, los códigos exactos y alias aprobados evitan la llamada de embeddings. Para el resto se vectorizan la consulta y el uso con el mismo modelo. PostgreSQL recupera hasta 30 candidatos por palabras (índice GIN) y otros 30 por distancia coseno con pgvector. Hasta 1000 productos se comparan todos los vectores. Para catálogos mayores se permite al planificador usar HNSW, que acelera la búsqueda a cambio de poder omitir vecinos.
+3. **Selección**. Se descartan referencias obsoletas, medidas incompatibles y algunas categorías incorrectas. El umbral semántico de 0,42 es experimental. RRF suma `1 / (60 + posición)` por cada lista donde aparece el SKU. Así se combinan posiciones sin asumir que las puntuaciones de texto y coseno usan la misma escala. Se devuelven hasta cinco candidatos al agente y el operador decide.
+4. **Límites**. SQLite sigue siendo la fuente de precios y productos. Se carga el catálogo al comenzar cada solicitud para validar nombres, medidas y disponer de búsqueda local si falla PostgreSQL o la API de embeddings. Un producto nuevo puede faltar hasta sincronizar. Para crecer conviene consultar por SKU y medir la latencia con un catálogo representativo.
+
+### Primera comparación
+
+Con diez productos ficticios y nueve consultas positivas, se midió cuántas de las once referencias esperadas aparecen entre los cinco primeros resultados. Dos consultas adicionales sin producto dieron listas vacías.
+
+| Método | Referencias recuperadas |
+| --- | --- |
+| Reglas anteriores | 5/11 |
+| Texto PostgreSQL enriquecido | 8/11 |
+| Vectores del texto enriquecido | 8/11 |
+| Fusión RRF | 9/11 |
+
+La búsqueda híbrida omitió la cabilla para «barra de acero para refuerzo» y la brocha para «herramienta para pintar paredes». Se ajustó el vocabulario con esta muestra. Los resultados sirven para depurar, no para estimar el rendimiento en producción. La métrica tampoco penaliza candidatos irrelevantes dentro de los cinco primeros.

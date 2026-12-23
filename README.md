@@ -18,9 +18,19 @@ El modelo por defecto es `gpt-4.1-mini` y se puede cambiar con `IGUANIA_MODEL`. 
 
 Escribe «Necesito dos tubos de PVC y tres cabillas de media» y pulsa **Consultar catálogo con IA**. En la revisión verás los términos buscados, los SKU encontrados y el número de llamadas al modelo. Los precios proceden del catálogo local y debes elegir cada referencia.
 
-Este modo envía a OpenAI el mensaje y los nombres y códigos de los productos candidatos. La herramienta no devuelve precios ni el historial de clientes. Cada turno consume una llamada del límite horario. Hay un máximo de tres turnos y seis búsquedas de materiales por solicitud. La evaluación opcional `python -m tests.eval_agente` utiliza datos ficticios y hasta tres llamadas facturables fuera del límite HTTP.
+Este modo envía a OpenAI el mensaje y los nombres y códigos de los productos candidatos. La herramienta no devuelve precios ni el historial de clientes. Cada turno consume una llamada del límite horario. Hay un máximo de tres turnos y seis búsquedas de materiales por solicitud. La evaluación opcional `python -m tests.eval_agente` utiliza datos ficticios y hasta tres turnos de modelo y, con el índice activo, hasta seis llamadas de embeddings facturables fuera del límite HTTP.
 
 [Cómo funciona el bucle de herramientas](ARQUITECTURA.md#consultas-con-herramientas)
+
+## Búsqueda híbrida de Iggy
+
+1. Instala las dependencias de requirements.txt en el entorno virtual y configura OPENAI_API_KEY. Para desarrollo en Windows con Python 3.12 se incluye PostgreSQL con pgvector vía pgserver. Se guarda en work/busqueda y escucha en 127.0.0.1, puerto 55439. Para usar un servidor propio, configura IGUANIA_PG_DSN con una base dedicada por tienda que permita crear la extensión vector. La sincronización elimina del índice los SKU ausentes en SQLite.
+2. En **Catálogo → Búsqueda híbrida → Actualizar índice con OpenAI** crea el índice y repite al añadir, renombrar o retirar productos. También puedes ejecutar `python -m backend.busqueda.indice`. Cada lote de hasta 100 nombres nuevos o modificados, con su vocabulario de búsqueda, se envía a OpenAI. Cambiar precios no genera embeddings.
+3. Prueba «Necesito algo para pegar tubos de plástico» con **Consultar catálogo con IA**. Abre **Ver rankings** en la revisión. Cada consulta semántica envía el texto de búsqueda y su uso a OpenAI. Los embeddings son facturables y cada llamada desde la aplicación cuenta para el límite horario. Los comandos de consola no tienen ese límite.
+
+Enter sigue siendo local. Para desactivar la búsqueda híbrida inicia el servidor con IGUANIA_HIBRIDA=0. Puedes detener PostgreSQL de desarrollo con `python -m backend.busqueda.postgres stop`. Volverá a iniciarse al consultar el índice.
+
+Prueba de integración sin OpenAI con `python -m tests.pgvector_local`. Para comparar los cuatro métodos usa `python -m tests.eval_hibrida` con el catálogo inicial indexado y la clave configurada. Esta evaluación consume una llamada de embeddings.
 
 ## Inicio rápido en Windows
 

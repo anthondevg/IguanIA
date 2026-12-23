@@ -3,6 +3,7 @@
 import re
 from collections.abc import Callable
 
+from backend.busqueda.hibrida import Buscador
 from backend.catalog.parser import compatible_size, find_options
 from backend.catalog.text import normalize
 from backend.errors import BusinessError
@@ -20,7 +21,11 @@ def interpret(
 
 
 def resolver_pedido(
-    texto: str, pedido: PedidoExtraido, productos: list[dict], aliases: dict[str, str]
+    texto: str,
+    pedido: PedidoExtraido,
+    productos: list[dict],
+    aliases: dict[str, str],
+    buscador: Buscador | None = None,
 ) -> list[SugerenciaCatalogo]:
     """Verifica fragmentos y medidas tanto para extracción directa como para herramientas."""
     if not pedido.materiales:
@@ -49,20 +54,29 @@ def resolver_pedido(
         if diametro in frase.split():
             diametro = ""
         consulta = normalize(" ".join(filter(None, [frase, diametro, material.unidad])))
-        opciones = find_options(consulta.split(), consulta, productos)
-        alias = None
-        if not opciones and frase in aliases:
-            alias = frase
-            opciones = [aliases[frase]]
-        # Una medida del mensaje original prevalece aunque el modelo la haya omitido.
         evidencia = re.sub(r"^\d+ +", "", normalize(fragmento))
-        candidatos = [
-            p["sku"]
-            for p in productos
-            if p["sku"] in opciones
-            and compatible_size(evidencia, p["name"])
-            and compatible_size(consulta, p["name"])
-        ]
+        alias = frase if frase in aliases else None
+
+        def buscar_local(consulta=consulta, evidencia=evidencia, alias=alias):
+            opciones = find_options(consulta.split(), consulta, productos)
+            if not opciones and alias:
+                opciones = [aliases[alias]]
+            return [
+                p["sku"]
+                for p in productos
+                if p["sku"] in opciones
+                and compatible_size(evidencia, p["name"])
+                and compatible_size(consulta, p["name"])
+            ]
+
+        if buscador is None:
+            candidatos = buscar_local()
+        else:
+            candidatos = buscador.buscar(
+                consulta, evidencia, material.uso, buscar_local, alias
+            )
+        if alias and aliases[alias] not in candidatos:
+            alias = None
         sugerencias.append(
             SugerenciaCatalogo(
                 **material.model_dump(exclude={"fragmento"}),

@@ -1,3 +1,6 @@
+import { useMutation } from "@tanstack/react-query";
+import { z } from "zod";
+import { request } from "../../shared/http";
 import { Vocabulary } from "./Vocabulary";
 import type { useCatalogEditor } from "./useCatalogEditor";
 import { Catalog } from "./Catalog";
@@ -15,6 +18,7 @@ export function CatalogPage({ products, onChoose, editor }: Props) {
     <>
       {error && <p role="alert">{error.message}</p>}
       <Vocabulary />
+      <IndiceBusqueda />
       <Catalog
         products={products}
         query={query}
@@ -34,5 +38,42 @@ export function CatalogPage({ products, onChoose, editor }: Props) {
         onChoose={onChoose}
       />
     </>
+  );
+}
+
+function IndiceBusqueda() {
+  const indice = useMutation({
+    mutationFn: () =>
+      request(
+        "ai/indexar",
+        z.object({ actualizados: z.int(), total: z.int() }),
+        { confirmar: true },
+      ),
+    retry: false,
+  });
+  return (
+    <details className="vocabulary">
+      <summary>Búsqueda híbrida · Índice de productos</summary>
+      <p>
+        Actualiza después de importar o renombrar productos. Solo los nombres
+        nuevos o modificados y su vocabulario de búsqueda se envían a OpenAI
+        para crear embeddings. Puede generar costes. Los precios se mantienen en
+        la tienda.
+      </p>
+      <button
+        className="primary"
+        disabled={indice.isPending}
+        onClick={() => indice.mutate()}
+      >
+        Actualizar índice con OpenAI
+      </button>
+      {indice.data && (
+        <p role="status">
+          {indice.data.total} productos en el índice ·{" "}
+          {indice.data.actualizados} vectores actualizados
+        </p>
+      )}
+      {indice.error && <p role="alert">{indice.error.message}</p>}
+    </details>
   );
 }

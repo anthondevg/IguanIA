@@ -43,10 +43,34 @@ export function AiReview({ materiales, editor }: Props) {
           </summary>
           <ol>
             {editor.ai.data.busquedas.map(
-              ({ consulta, referencias }, index) => (
+              ({ consulta, referencias, modo, lexicos, semanticos }, index) => (
                 <li key={index}>
                   <b>{consulta}</b> →{" "}
                   {referencias.join(", ") || "Sin coincidencias"}
+                  {modo === "hibrida" ? (
+                    <details>
+                      <summary>Búsqueda híbrida · Ver rankings</summary>
+                      <small>
+                        Palabras · {lexicos.join(", ") || "Sin coincidencias"}
+                      </small>
+                      <small>
+                        Embeddings ·{" "}
+                        {semanticos.join(", ") || "Sin coincidencias"}
+                      </small>
+                      <small>
+                        Fusión RRF ·{" "}
+                        {referencias.join(", ") || "Sin coincidencias"}
+                      </small>
+                    </details>
+                  ) : (
+                    <small>
+                      {modo === "local"
+                        ? "Búsqueda local"
+                        : modo === "sku"
+                          ? "Código exacto"
+                          : "Nombre local aprobado"}
+                    </small>
+                  )}
                 </li>
               ),
             )}
