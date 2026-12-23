@@ -3,75 +3,64 @@
 import re
 from collections.abc import Callable
 
-from pydantic import BaseModel
-
 from backend.catalog.parser import compatible_size, find_options
 from backend.catalog.text import normalize
 from backend.errors import BusinessError
 
-from .extraction import Order
-
-
-class Suggestion(BaseModel):
-    source: str
-    product: str
-    quantity: int | None
-    unit: str | None
-    diameter: str | None
-    usage: str | None
-    options: list[str]
-    alias: str | None
+from .modelos import PedidoExtraido, SugerenciaCatalogo
 
 
 def interpret(
-    text: str,
-    extract: Callable[[str], Order],
-    products: list[dict],
+    texto: str,
+    extract: Callable[[str], PedidoExtraido],
+    productos: list[dict],
     aliases: dict[str, str],
-) -> list[Suggestion]:
-    order = extract(text)
-    if not order.items:
+) -> list[SugerenciaCatalogo]:
+    pedido = extract(texto)
+    if not pedido.materiales:
         raise BusinessError(
             "No identifiqué materiales. Incluye los productos que quieres cotizar."
         )
-    if len(order.items) > 30:
+    if len(pedido.materiales) > 30:
         raise BusinessError("Divide el mensaje en pedidos de hasta 30 materiales.")
-    result = []
+    sugerencias = []
     cursor = 0
-    for item in order.items:
-        source = item.source.strip()
-        position = text.find(source, cursor)
-        if not source or position < 0 or not item.product.strip():
+    for material in pedido.materiales:
+        fragmento = material.fragmento.strip()
+        posicion = texto.find(fragmento, cursor)
+        if not fragmento or posicion < 0 or not material.producto.strip():
             raise BusinessError(
                 "No pude verificar todos los fragmentos de la IA. Separa los materiales en líneas y vuelve a intentarlo."
             )
-        cursor = position + len(source)
-        if item.quantity is not None and not 1 <= item.quantity <= 9999:
+        cursor = posicion + len(fragmento)
+        if material.cantidad is not None and not 1 <= material.cantidad <= 9999:
             raise BusinessError(
                 "Revisa las cantidades. Deben ser enteros entre 1 y 9999."
             )
-        phrase = normalize(item.product)
-        query = normalize(" ".join(filter(None, [phrase, item.diameter, item.unit])))
-        options = find_options(query.split(), query, products)
+        frase = normalize(material.producto)
+        consulta = normalize(
+            " ".join(filter(None, [frase, material.diametro, material.unidad]))
+        )
+        opciones = find_options(consulta.split(), consulta, productos)
         alias = None
-        if not options and phrase in aliases:
-            alias = phrase
-            options = [aliases[phrase]]
+        if not opciones and frase in aliases:
+            alias = frase
+            opciones = [aliases[frase]]
         # Una medida del mensaje original prevalece aunque el modelo la haya omitido.
-        evidence = re.sub(r"^\d+ +", "", normalize(source))
-        candidates = [
+        evidencia = re.sub(r"^\d+ +", "", normalize(fragmento))
+        candidatos = [
             p["sku"]
-            for p in products
-            if p["sku"] in options
-            and compatible_size(evidence, p["name"])
-            and compatible_size(query, p["name"])
+            for p in productos
+            if p["sku"] in opciones
+            and compatible_size(evidencia, p["name"])
+            and compatible_size(consulta, p["name"])
         ]
-        result.append(
-            Suggestion(
-                **item.model_dump(exclude={"source"}),
-                source=source,
-                options=candidates[:5],
-                alias=alias if candidates else None,
+        sugerencias.append(
+            SugerenciaCatalogo(
+                **material.model_dump(exclude={"fragmento"}),
+                fragmento=fragmento,
+                opciones=candidatos[:5],
+                alias=alias if candidatos else None,
             )
         )
-    return result
+    return sugerencias

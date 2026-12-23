@@ -60,6 +60,10 @@ Para actualizar la versión del lanzador tras editar React, ejecuta `npm run bui
 
 ## Interpretación asistida
 
+Los tres [modelos de datos de Iggy](backend/ai/modelos.py) siguen el recorrido del pedido. Para «dos tubos de media», `MaterialExtraido` contiene el fragmento literal, el producto, la cantidad 2 y el diámetro 1/2. `PedidoExtraido` agrupa todos los materiales del mensaje. Después, Python agrega los SKU candidatos y el alias local en `SugerenciaCatalogo`.
+
+El esquema que recibe OpenAI está en español. En el límite HTTP se conservan las claves existentes en inglés y [el adaptador de React](frontend/features/quotes/api.ts) las convierte al español antes de mostrarlas en la revisión.
+
 1. **Extracción.** [extraction.py](backend/ai/extraction.py) usa Responses API y un esquema Pydantic. El modelo recibe instrucciones y el mensaje actual. El esquema representa una cantidad desconocida con `null`. No contiene campos para precios ni para autorizar ventas.
 2. **Validación.** [service.py](backend/ai/service.py) exige fragmentos literales en orden. Una estructura válida todavía puede omitir productos o interpretar mal cantidades. La búsqueda por palabras y alias solo propone referencias del comercio. Se contrastan fracciones explícitas con el nombre de catálogo. El uso técnico requiere comprobación humana.
 3. **Revisión.** [AiReview.tsx](frontend/features/quotes/AiReview.tsx) compara el mensaje con las líneas, exige cantidades enteras y permite aplazar la elección de SKU. La aprobación vuelve a consultar los precios de SQLite.

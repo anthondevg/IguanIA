@@ -1,28 +1,30 @@
 import { useState } from "react";
-import type { Suggestion } from "./api";
+import type { SugerenciaCatalogo } from "./api";
 import type { QuoteEditor } from "./useQuote";
 import { money } from "../../shared/money";
 
-type Props = { items: Suggestion[]; editor: QuoteEditor };
+type Props = { materiales: SugerenciaCatalogo[]; editor: QuoteEditor };
 
-export function AiReview({ items, editor }: Props) {
-  const [quantities, setQuantities] = useState(() =>
-    items.map((item) => item.quantity?.toString() ?? ""),
+export function AiReview({ materiales, editor }: Props) {
+  const [cantidades, setCantidades] = useState(() =>
+    materiales.map((material) => material.cantidad?.toString() ?? ""),
   );
-  const [choices, setChoices] = useState(() => items.map(() => ""));
-  const valid = quantities.every(
+  const [referencias, setReferencias] = useState(() =>
+    materiales.map(() => ""),
+  );
+  const valid = cantidades.every(
     (value) =>
       /^\d+$/.test(value) && Number(value) > 0 && Number(value) <= 9999,
   );
   function accept() {
     if (!valid) return;
     editor.acceptSuggestions(
-      items.map((item, index) => ({
-        raw: item.source,
-        qty: Number(quantities[index]),
-        options: item.options,
-        sku: choices[index],
-        alias: item.alias,
+      materiales.map((material, index) => ({
+        raw: material.fragmento,
+        qty: Number(cantidades[index]),
+        options: material.opciones,
+        sku: referencias[index],
+        alias: material.alias,
       })),
     );
   }
@@ -34,12 +36,16 @@ export function AiReview({ items, editor }: Props) {
         medida antes de elegir una referencia.
       </p>
       <blockquote>{editor.ai.variables}</blockquote>
-      {items.map((item, index) => (
+      {materiales.map((material, index) => (
         <fieldset key={index}>
-          <legend>{item.product}</legend>
-          <small>“{item.source}”</small>
+          <legend>{material.producto}</legend>
+          <small>“{material.fragmento}”</small>
           <p>
-            {[item.unit, item.diameter && item.diameter + "″", item.usage]
+            {[
+              material.unidad,
+              material.diametro && material.diametro + "″",
+              material.uso,
+            ]
               .filter(Boolean)
               .join(" · ")}
           </p>
@@ -52,10 +58,10 @@ export function AiReview({ items, editor }: Props) {
               step="1"
               required
               placeholder="Por confirmar"
-              value={quantities[index]}
+              value={cantidades[index]}
               onChange={(event) =>
-                setQuantities(
-                  quantities.map((value, i) =>
+                setCantidades(
+                  cantidades.map((value, i) =>
                     index === i ? event.target.value : value,
                   ),
                 )
@@ -65,21 +71,21 @@ export function AiReview({ items, editor }: Props) {
           <label>
             Referencia del catálogo
             <select
-              value={choices[index]}
+              value={referencias[index]}
               onChange={(event) =>
-                setChoices(
-                  choices.map((value, i) =>
+                setReferencias(
+                  referencias.map((value, i) =>
                     index === i ? event.target.value : value,
                   ),
                 )
               }
             >
               <option value="">
-                {item.options.length
+                {material.opciones.length
                   ? "Elegir después"
                   : "Buscar manualmente en el borrador"}
               </option>
-              {item.options.map((sku) => {
+              {material.opciones.map((sku) => {
                 const product = editor.findProduct(sku);
                 return (
                   product && (
@@ -91,7 +97,7 @@ export function AiReview({ items, editor }: Props) {
               })}
             </select>
           </label>
-          {item.usage && (
+          {material.uso && (
             <small>Confirma la compatibilidad técnica con el proveedor.</small>
           )}
         </fieldset>

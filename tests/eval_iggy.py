@@ -34,7 +34,7 @@ def run():
         baseline += [(row["qty"], set(row["options"])) for row in local] == expected
         try:
             rows = interpret(text, extract, products, {})
-            actual = [(row.quantity, set(row.options)) for row in rows]
+            actual = [(row.cantidad, set(row.opciones)) for row in rows]
             print(text, actual)
             passed += actual == expected
         except (ProviderUnavailable, BusinessError) as error:

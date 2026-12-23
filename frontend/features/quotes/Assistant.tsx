@@ -54,7 +54,7 @@ export function Assistant({ editor, busy, onReview }: Props) {
         </button>
       </div>
       {editor.ai.data ? (
-        <AiReview items={editor.ai.data} editor={editor} />
+        <AiReview materiales={editor.ai.data} editor={editor} />
       ) : (
         <>
           <div className="thread" ref={thread}>

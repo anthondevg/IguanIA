@@ -16,17 +16,28 @@ export function approveQuote(quote: Approval) {
   return request("quotes", z.int().positive(), quote);
 }
 
-const suggestionSchema = z.object({
-  source: z.string(),
-  product: z.string(),
-  quantity: z.int().min(1).max(9999).nullable(),
-  unit: z.string().nullable(),
-  diameter: z.string().nullable(),
-  usage: z.string().nullable(),
-  options: z.array(z.string()),
-  alias: z.string().nullable(),
-});
-export type Suggestion = z.infer<typeof suggestionSchema>;
+const esquemaSugerencia = z
+  .object({
+    source: z.string(),
+    product: z.string(),
+    quantity: z.int().min(1).max(9999).nullable(),
+    unit: z.string().nullable(),
+    diameter: z.string().nullable(),
+    usage: z.string().nullable(),
+    options: z.array(z.string()),
+    alias: z.string().nullable(),
+  })
+  .transform((dato) => ({
+    fragmento: dato.source,
+    producto: dato.product,
+    cantidad: dato.quantity,
+    unidad: dato.unit,
+    diametro: dato.diameter,
+    uso: dato.usage,
+    opciones: dato.options,
+    alias: dato.alias,
+  }));
+export type SugerenciaCatalogo = z.infer<typeof esquemaSugerencia>;
 export function interpretOrder(text: string) {
-  return request("ai/interpret", suggestionSchema.array().min(1), { text });
+  return request("ai/interpret", esquemaSugerencia.array().min(1), { text });
 }

@@ -13,21 +13,22 @@ async def test():
         os.environ["IGUANIA_DB"] = os.path.join(folder, "test.db")
         from api import app
         from backend.ai import routes
-        from backend.ai.extraction import Item, Order, ProviderUnavailable
+        from backend.ai.extraction import ProviderUnavailable
+        from backend.ai.modelos import MaterialExtraido, PedidoExtraido
 
         # Ninguna prueba de navegador debe facturar llamadas externas.
         def fake_extract(text):
             if text == "simular fallo":
                 raise ProviderUnavailable("Proveedor sin conexión.")
-            return Order(
-                items=[
-                    Item(
-                        source=text,
-                        product="tubos PVC",
-                        quantity=None,
-                        diameter="1/2",
-                        usage=None,
-                        unit=None,
+            return PedidoExtraido(
+                materiales=[
+                    MaterialExtraido(
+                        fragmento=text,
+                        producto="tubos PVC",
+                        cantidad=None,
+                        diametro="1/2",
+                        uso=None,
+                        unidad=None,
                     )
                 ]
             )

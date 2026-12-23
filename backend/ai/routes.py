@@ -9,7 +9,8 @@ from backend.catalog import aliases, repository
 from backend.catalog.models import RequestText
 
 from .extraction import ProviderUnavailable, extract
-from .service import Suggestion, interpret
+from .modelos import SugerenciaCatalogo
+from .service import interpret
 
 router = APIRouter(prefix="/api/ai", tags=["Iggy"])
 calls: deque[float] = deque()
@@ -30,7 +31,7 @@ def check_limit():
 
 
 @router.post("/interpret")
-def interpret_order(body: RequestText) -> list[Suggestion]:
+def interpret_order(body: RequestText) -> list[SugerenciaCatalogo]:
     if not body.text.strip():
         raise HTTPException(422, "Escribe un pedido.")
     check_limit()
