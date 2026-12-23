@@ -1,6 +1,6 @@
 # IguanIA
 
-Aplicación local de cotizaciones para una ferretería. Usa React y TypeScript en el navegador, FastAPI en el servidor y PostgreSQL de Supabase para productos, alias, presupuestos y embeddings.
+Aplicación local de cotizaciones para una ferretería. Usa React y TypeScript en el navegador, FastAPI en el servidor y PostgreSQL de Neon para productos, alias, presupuestos y embeddings.
 
 [Recorrido de una cotización por el código](ARQUITECTURA.md)
 
@@ -32,12 +32,16 @@ Enter sigue siendo local. Para desactivar la búsqueda híbrida inicia el servid
 
 Prueba de integración sin OpenAI con `python -m tests.pgvector_local`. Para comparar los cuatro métodos usa `python -m tests.eval_hibrida` con el catálogo inicial indexado y la clave configurada. Esta evaluación consume una llamada de embeddings.
 
-## Configurar Supabase antes de arrancar
+## Configurar Neon antes de arrancar
 
-1. En un proyecto de desarrollo dedicado, aplica [la migración](supabase/migrations/20261223182452_iguania.sql) en una sola transacción. Crea un esquema privado para una tienda y activa pgvector. FastAPI usa psycopg y el propietario del esquema. El navegador solo habla con FastAPI. La autenticación de vendedores y el aislamiento entre tiendas siguen pendientes.
-2. Guarda la URI de conexión de PostgreSQL en la variable IGUANIA_PG_DSN o en el archivo privado `work/supabase.dsn` en una sola línea. Usa la conexión directa o el pooler de sesión del panel Connect. Evita incluirla en Git o en variables VITE. [Guía de conexiones](https://supabase.com/docs/guides/database/connecting-to-postgres).
+1. En un proyecto dedicado de Neon, guarda la URI de PostgreSQL en IGUANIA_PG_DSN o en el archivo privado `work/neon.dsn` en una sola línea. Usa una conexión directa para migraciones nuevas cuando esté disponible. Nunca incluyas la URI en Git o variables VITE. [Neon con SQLAlchemy](https://neon.com/docs/guides/sqlalchemy).
+2. Instala requirements.txt en el entorno virtual y ejecuta `python -m alembic upgrade head` desde la raíz. Verifica con `python -m alembic current`. Alembic registra la versión en el esquema privado iguania. FastAPI usa SQLAlchemy y psycopg. El navegador solo habla con FastAPI. En esta demo de una tienda el servidor usa el rol propietario. Faltan la autenticación de vendedores y el aislamiento entre tiendas.
 3. Para migrar la instalación anterior, detén las escrituras en la versión antigua. Instala requirements-dev.txt en el entorno virtual y ejecuta `python -m backend.migrar` desde la raíz. Si el archivo original tenía otra ruta usa `--origen RUTA`. Lee SQLite en modo de solo lectura y recupera los vectores vigentes del PostgreSQL local si existe. Comprueba filas y contenido antes de confirmar la copia y rechaza un destino con datos. Conserva los originales. Si faltan vectores, actualiza el índice desde Catálogo.
 4. En una instalación nueva sin datos anteriores, omite la copia e importa el catálogo desde la interfaz.
+
+### Conexiones desde redes que no admiten PostgreSQL por el puerto 5432
+
+El modo normal usa PostgreSQL sobre TLS. Para un host de Neon puedes activar el transporte opcional con `$env:IGUANIA_NEON_WSS="1"` o creando el archivo local `work/neon.wss`. El adaptador [neon.py](backend/neon.py) abre un puerto efímero en 127.0.0.1 para una conexión de psycopg y transporta sus mensajes por WebSocket con TLS y verificación del certificado hasta Neon en el puerto 443. El tramo de loopback no usa TLS adicional. Es una adaptación para desarrollo en una máquina de confianza. Para volver al modo normal desactiva la variable y quita el archivo indicador antes de reiniciar la aplicación.
 
 ## Inicio rápido en Windows
 
@@ -60,7 +64,7 @@ En una segunda terminal ejecuta `npm run dev`. Abre la dirección que muestra Vi
 
 ## Pruebas
 
-Instala Chrome y requirements-dev.txt en Windows con Python 3.12. Las pruebas de integración y navegador usan esquemas temporales en PostgreSQL local, sin tocar Supabase. Para detener ese servidor ejecuta `python -m backend.busqueda.postgres stop`.
+Instala Chrome y requirements-dev.txt en Windows con Python 3.12. Las pruebas de integración y navegador usan esquemas temporales en PostgreSQL local, sin tocar Neon. Para detener ese servidor ejecuta `python -m backend.busqueda.postgres stop`.
 
 ```powershell
 $env:PYTHON = (Resolve-Path .\.venv\Scripts\python.exe).Path

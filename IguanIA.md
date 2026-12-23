@@ -6,7 +6,7 @@ La prioridad actual es la IA aplicada en modo asistido. Las siete etapas y sus c
 
 | Etapa | Disponible | Pendiente |
 | --- | --- | --- |
-| 1 | FastAPI, esquema PostgreSQL y migración probada localmente | Verificar en Supabase, roles y pruebas entre dos comercios |
+| 1 | FastAPI, Neon PostgreSQL, SQLAlchemy y migración verificada con Alembic | Roles y pruebas entre dos comercios |
 | 2 | Catálogo, Excel y CSV | Verificación con 1.000 referencias |
 | 3 | Pedido editable, historial, PDF y comprobación de precios | Historial por cliente y revisiones |
 | 4 | Extracción con OpenAI, Tool Calling de solo lectura, búsqueda híbrida con pgvector y RRF, alias revisados y primera evaluación | Validación independiente con 200 casos |
@@ -53,18 +53,18 @@ One organization per store in the pilot. Owners invite sellers. Sellers quote, e
 
 ## 02 / Architecture and trust boundaries
 
-React, Vite, TypeScript, Tailwind and accessible shadcn/ui primitives. Spanish UI and English identifiers. Run Vite and FastAPI locally on Windows against a dedicated Supabase development project. No Docker dependency. Keep credentials out of the browser bundle and Git. Use synthetic content until retention, consent and provider access are settled.
+React, Vite, TypeScript, Tailwind and accessible shadcn/ui primitives. Spanish UI and English identifiers. Run Vite and FastAPI locally on Windows against a dedicated Neon development project. No Docker dependency. Keep credentials out of the browser bundle and Git. Use synthetic content until retention, consent and provider access are settled.
 
 ```mermaid
 flowchart TD
-  Web[Seller web and public chat] --> Auth[Supabase Auth for staff]
+  Web[Seller web and public chat] --> Auth[Staff authentication planned]
   Web --> API[FastAPI]
   API --> Rules[Quote rules and permissions]
   API --> Agent[Conversation handler]
   Agent --> Model[Model adapter]
   Agent --> Search[Scoped retrieval]
   Agent --> Rules
-  Rules --> DB[(Supabase PostgreSQL)]
+  Rules --> DB[(Neon PostgreSQL)]
   Search --> DB
   API --> Files[Private Storage]
 ```
@@ -149,7 +149,7 @@ Memory layers include conversation state, curated regional terms and store-appro
 
 | Step | Deliverable | Exit test |
 | --- | --- | --- |
-| 1 | Local web/API, Supabase development, staff roles | Two test stores cannot read or alter each other’s data |
+| 1 | Local web/API, Neon development, staff roles | Two test stores cannot read or alter each other’s data |
 | 2 | Manual products, spreadsheet preview, 1,000 synthetic SKUs | Reimport preserves IDs and reports malformed rows |
 | 3 | Text to editable quote, customer history, USD PDF | Reproduce the 99 USD example and reject stale approvals |
 | 4 | Hybrid retrieval and alias review | Compare against lexical baseline and inspect failures by category |

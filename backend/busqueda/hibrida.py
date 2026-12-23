@@ -8,10 +8,13 @@ from dataclasses import dataclass
 
 import psycopg
 from openai import OpenAIError
+from sqlalchemy import func, select
+from sqlalchemy.exc import SQLAlchemyError
 
 from backend.catalog.parser import compatible_size
 from backend.catalog.text import normalize
-from backend.database import conectar
+from backend.database import connection
+from backend.tablas import Documento
 
 from .indice import VERSION, vectores
 
@@ -36,33 +39,35 @@ def fusionar(lexicos: list[str], semanticos: list[str]) -> list[str]:
     return sorted(puntos, key=lambda sku: -puntos[sku])[:5]
 
 
-def rankings(conn, texto: str, vector: str, *, exacta: bool):
+def rankings(conn, texto: str, vector: list[float], *, exacta: bool):
     palabras = list(dict.fromkeys(re.findall("[a-z]{3,}", normalize(texto))))
     consulta = " | ".join(palabras)
-    lexicos = (
-        conn.execute(
-            """
-        WITH q AS (SELECT to_tsquery('spanish', %s) AS terminos)
-        SELECT sku,nombre FROM iguania_productos,q
-        WHERE version=%s AND palabras @@ q.terminos
-        ORDER BY ts_rank_cd(palabras,q.terminos) DESC,sku LIMIT 30
-    """,
-            (consulta, VERSION),
-        ).fetchall()
-        if consulta
-        else []
+    doc = Documento
+    lexicos = []
+    if consulta:
+        terminos = func.to_tsquery("spanish", consulta)
+        puntuacion = func.ts_rank_cd(doc.palabras, terminos)
+        por_palabras = (
+            select(doc.sku, doc.nombre)
+            .where(doc.version == VERSION, doc.palabras.bool_op("@@")(terminos))
+            .order_by(puntuacion.desc(), doc.sku)
+            .limit(30)
+        )
+        lexicos = conn.execute(por_palabras).all()
+
+    if not exacta:
+        # Explorar más vecinos en HNSW antes de recortar a los 30 candidatos.
+        conn.connection().exec_driver_sql("SET LOCAL hnsw.ef_search = 160")
+    distancia = doc.embedding.cosine_distance(vector)
+    # Sumar cero impide usar el índice aproximado al comparar todo el catálogo.
+    orden = distancia + 0 if exacta else distancia
+    por_significado = (
+        select(doc.sku, doc.nombre, (1 - distancia).label("similitud"))
+        .where(doc.version == VERSION)
+        .order_by(orden)
+        .limit(30)
     )
-    # Sumar cero impide que PostgreSQL use el índice aproximado para este orden.
-    orden = "(embedding <=> %s::vector) + 0" if exacta else "embedding <=> %s::vector"
-    semanticos = conn.execute(
-        f"""
-        SELECT sku,nombre,1-(embedding <=> %s::vector) AS similitud
-        FROM iguania_productos WHERE version=%s
-        ORDER BY {orden} LIMIT 30
-    """,
-        (vector, VERSION, vector),
-    ).fetchall()
-    return lexicos, semanticos
+    return lexicos, conn.execute(por_significado).all()
 
 
 class Buscador:
@@ -95,6 +100,7 @@ class Buscador:
                 resultado = self.recuperar(consulta, evidencia, uso)
             except (
                 psycopg.Error,
+                SQLAlchemyError,
                 OpenAIError,
                 OSError,
                 subprocess.SubprocessError,
@@ -117,7 +123,7 @@ class Buscador:
         texto = " ".join(filter(None, [consulta, uso]))
         self.limitar()
         vector = self.generar([texto])[0]
-        with conectar() as conn:
+        with connection() as conn:
             filas, vecinos = rankings(
                 conn, texto, vector, exacta=len(self.nombres) <= 1000
             )
@@ -143,6 +149,10 @@ class Buscador:
         # En "pegamento para tubos", tubo describe el uso y no el objeto solicitado.
         objeto = consulta.partition(" para ")[0]
         solicitadas = {t.rstrip("s") for t in objeto.split()} & categorias
+        # El LLM a veces omite "para" en "pegamento para tubos".
+        # En esa frase el tubo es el destino del adhesivo.
+        if {"adhesivo", "pegamento", "cola"} & set(objeto.split()):
+            solicitadas = {"adhesivo", "pegamento", "cola"}
 
         def relevante(sku, nombre):
             tokens = {t.rstrip("s") for t in normalize(nombre).split()}

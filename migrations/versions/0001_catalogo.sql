@@ -1,8 +1,4 @@
-CREATE SCHEMA IF NOT EXISTS extensions;
-CREATE EXTENSION IF NOT EXISTS vector WITH SCHEMA extensions;
-CREATE SCHEMA iguania;
-REVOKE ALL ON SCHEMA iguania FROM PUBLIC;
-SET LOCAL search_path = iguania, extensions, public;
+CREATE EXTENSION IF NOT EXISTS vector WITH SCHEMA public;
 
 CREATE TABLE products (
     sku text PRIMARY KEY,

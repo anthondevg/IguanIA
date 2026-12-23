@@ -1,39 +1,49 @@
 from datetime import datetime
 
-from psycopg import Connection
-from psycopg.types.json import Jsonb
+from sqlalchemy import select
+from sqlalchemy.orm import Session
 
 from backend.database import connection
+from backend.tablas import Presupuesto, Producto
 
 from .models import ApprovedItem, ProductSnapshot, SavedQuote
 
 
 class PostgresApprovalRepository:
-    def __init__(self, conn: Connection):
-        self.conn = conn
+    def __init__(self, session: Session):
+        self.session = session
 
     def products_by_sku(self, codes: set[str]) -> dict[str, ProductSnapshot]:
-        rows = self.conn.execute(
-            "SELECT * FROM products WHERE sku = ANY(%s) ORDER BY sku FOR SHARE",
-            (list(codes),),
+        consulta = (
+            select(Producto.__table__)
+            .where(Producto.sku.in_(codes))
+            .order_by(Producto.sku)
+            .with_for_update(read=True)
         )
-        return {row["sku"]: dict(row) for row in rows}
+        return {
+            row["sku"]: dict(row) for row in self.session.execute(consulta).mappings()
+        }
 
     def save(self, customer: str, items: list[ApprovedItem], total: int) -> int:
-        created = datetime.now().isoformat(timespec="minutes")
-        cursor = self.conn.execute(
-            "INSERT INTO quotes(customer,created,items,total) VALUES(%s,%s,%s,%s) RETURNING id",
-            (customer, created, Jsonb(items), total),
+        presupuesto = Presupuesto(
+            customer=customer,
+            created=datetime.now().isoformat(timespec="minutes"),
+            items=items,
+            total=total,
         )
-        return cursor.fetchone()["id"]
+        self.session.add(presupuesto)
+        self.session.flush()
+        return presupuesto.id
 
 
 def list_quotes() -> list[SavedQuote]:
-    with connection() as conn:
-        return [row for row in conn.execute("SELECT * FROM quotes ORDER BY id DESC")]
+    with connection() as session:
+        consulta = select(Presupuesto.__table__).order_by(Presupuesto.id.desc())
+        return [dict(row) for row in session.execute(consulta).mappings()]
 
 
 def get_quote(number: int) -> SavedQuote | None:
-    with connection() as conn:
-        row = conn.execute("SELECT * FROM quotes WHERE id=%s", (number,)).fetchone()
-        return row if row else None
+    with connection() as session:
+        consulta = select(Presupuesto.__table__).where(Presupuesto.id == number)
+        row = session.execute(consulta).mappings().one_or_none()
+        return dict(row) if row else None

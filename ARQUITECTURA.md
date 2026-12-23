@@ -44,6 +44,12 @@ En Swagger abre `POST /api/parse` y envía `{"text":"dos tubos de PVC y 4 tubos 
 
 Compara luego `{"text":""}` con `{"text":"0 tubos"}`. Ambos devuelven 422. El primero falla en Pydantic antes del endpoint. El segundo llega al intérprete y produce un `BusinessError` que FastAPI transforma en respuesta HTTP.
 
+## Persistencia en Neon
+
+[tablas.py](backend/tablas.py) describe las filas que SQLAlchemy convierte en objetos de Python. Los modelos Pydantic siguen validando las peticiones HTTP. [database.py](backend/database.py) comparte el motor de conexiones y crea una sesión por transacción. Para guardar un presupuesto, `flush()` obtiene el ID sin confirmar todavía los cambios. Al salir del bloque se confirma la transacción o se revierte si falla.
+
+[Alembic](migrations/env.py) controla las versiones del esquema. La migración inicial crea las tablas y los índices. [migrar.py](backend/migrar.py) se ocupa por separado de copiar y verificar los datos anteriores. El backend utiliza Neon tanto para el catálogo como para buscar documentos con `Documento.embedding.cosine_distance(vector)`.
+
 ## Verificación local
 
 Consulta los [comandos de instalación y pruebas](README.md#pruebas). La prueba de [integración](tests/api_integration.py) verifica la importación, los precios históricos y el PDF. La de [navegador](tests/browser.mjs) recorre el flujo desde la interfaz.

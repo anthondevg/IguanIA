@@ -12,8 +12,6 @@ from psycopg.types.json import Jsonb
 from backend.busqueda.postgres import DATOS, conectar_local
 from backend.database import ROOT, conectar
 
-MIGRACION = ROOT / "supabase/migrations/20261223182452_iguania.sql"
-
 
 def leer(origen):
     with closing(

@@ -6,7 +6,8 @@ from pathlib import Path
 
 import psycopg
 from psycopg import sql
-from psycopg.rows import dict_row
+from sqlalchemy import create_engine
+from sqlalchemy.orm import Session
 
 ROOT = Path(__file__).resolve().parents[1]
 SCHEMA = "iguania"
@@ -26,16 +27,21 @@ INITIAL_PRODUCTS = [
 
 def abrir():
     dsn = os.getenv("IGUANIA_PG_DSN")
-    archivo = ROOT / "work" / "supabase.dsn"
+    archivo = ROOT / "work" / "neon.dsn"
     if not dsn and archivo.exists():
         dsn = archivo.read_text(encoding="utf8").strip()
     if dsn:
+        if (
+            os.getenv("IGUANIA_NEON_WSS") == "1"
+            or (ROOT / "work" / "neon.wss").exists()
+        ):
+            from backend.neon import conectar_websocket
+
+            return conectar_websocket(dsn)
         return psycopg.connect(
             dsn, connect_timeout=10, sslmode="require", prepare_threshold=None
         )
-    raise RuntimeError(
-        "Configura IGUANIA_PG_DSN o work/supabase.dsn. Consulta README.md."
-    )
+    raise RuntimeError("Configura IGUANIA_PG_DSN o work/neon.dsn. Consulta README.md.")
 
 
 @contextmanager
@@ -48,18 +54,39 @@ def conectar():
         )
         if conn.execute("SELECT current_schema()").fetchone()[0] != SCHEMA:
             raise RuntimeError(
-                "Falta el esquema de IguanIA. Aplica la migración de Supabase."
+                "Falta el esquema de IguanIA. Ejecuta alembic upgrade head."
             )
         yield conn
 
 
+def crear_motor():
+    return create_engine(
+        "postgresql+psycopg://",
+        creator=abrir,
+        pool_pre_ping=True,
+        pool_size=5,
+        max_overflow=5,
+        hide_parameters=True,
+    )
+
+
+motor = crear_motor()
+
+
 @contextmanager
 def connection():
-    with conectar() as conn:
-        conn.row_factory = dict_row
-        yield conn
+    """Una sesión ORM por transacción. Al salir confirma o revierte los cambios."""
+    with Session(motor) as session, session.begin():
+        conn = session.connection()
+        esquema = conn.dialect.identifier_preparer.quote(SCHEMA)
+        conn.exec_driver_sql(f"SET LOCAL search_path = {esquema}, extensions, public")
+        if conn.exec_driver_sql("SELECT current_schema()").scalar_one() != SCHEMA:
+            raise RuntimeError(
+                "Falta el esquema de IguanIA. Ejecuta alembic upgrade head."
+            )
+        yield session
 
 
 def initialize():
-    with conectar() as conn:
-        conn.execute("SELECT 1 FROM products LIMIT 0")
+    with connection() as session:
+        session.connection().exec_driver_sql("SELECT 1 FROM products LIMIT 0")

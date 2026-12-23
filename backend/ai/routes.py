@@ -8,6 +8,7 @@ import psycopg
 from fastapi import APIRouter, HTTPException
 from openai import OpenAIError
 from pydantic import BaseModel
+from sqlalchemy.exc import SQLAlchemyError
 
 from backend.busqueda.indice import sincronizar, vectores
 from backend.catalog import aliases, repository
@@ -91,6 +92,7 @@ def indexar(body: ConfirmacionIndice):
         }
     except (
         psycopg.Error,
+        SQLAlchemyError,
         OpenAIError,
         ImportError,
         OSError,

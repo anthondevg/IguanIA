@@ -1,11 +1,12 @@
 """Índice derivado del catálogo. No contiene precios ni datos de clientes."""
 
-import json
-
 from openai import OpenAI
+from sqlalchemy import func, select
+from sqlalchemy.dialects.postgresql import insert
 
 from backend.catalog.text import normalize
-from backend.database import conectar
+from backend.database import connection
+from backend.tablas import Documento
 
 MODELO = "text-embedding-3-small"
 DIMENSIONES = 1536
@@ -20,22 +21,21 @@ def documento(nombre: str) -> str:
     return nombre
 
 
-def vectores(textos: list[str]) -> list[str]:
+def vectores(textos: list[str]) -> list[list[float]]:
     with OpenAI(timeout=12, max_retries=0) as cliente:
         datos = cliente.embeddings.create(
             model=MODELO, input=textos, dimensions=DIMENSIONES
         ).data
-    return [json.dumps(item.embedding) for item in sorted(datos, key=lambda d: d.index)]
+    return [item.embedding for item in sorted(datos, key=lambda d: d.index)]
 
 
 def sincronizar(productos: list[dict], generar=vectores) -> int:
     actuales = {p["sku"]: p["name"] for p in productos}
-    with conectar() as conn:
-        previos = dict(
-            conn.execute(
-                "SELECT sku,nombre FROM iguania_productos WHERE version=%s", (VERSION,)
-            )
+    with connection() as session:
+        consulta = select(Documento.sku, Documento.nombre).where(
+            Documento.version == VERSION
         )
+        previos = dict(session.execute(consulta).all())
     cambios = [
         (sku, nombre) for sku, nombre in actuales.items() if previos.get(sku) != nombre
     ]
@@ -43,18 +43,25 @@ def sincronizar(productos: list[dict], generar=vectores) -> int:
         lote = cambios[inicio : inicio + 100]
         embeddings = generar([documento(nombre) for _, nombre in lote])
         filas = [
-            (sku, nombre, VERSION, normalize(documento(nombre)), vector)
+            {
+                "sku": sku,
+                "nombre": nombre,
+                "version": VERSION,
+                "palabras": func.to_tsvector("spanish", normalize(documento(nombre))),
+                "embedding": vector,
+            }
             for (sku, nombre), vector in zip(lote, embeddings, strict=True)
         ]
-        with conectar() as conn, conn.cursor() as cursor:
-            cursor.executemany(
-                """
-            INSERT INTO iguania_productos(sku,nombre,version,palabras,embedding)
-            VALUES (%s,%s,%s,to_tsvector('spanish',%s),%s::vector)
-            ON CONFLICT(sku) DO UPDATE SET nombre=excluded.nombre, version=excluded.version,
-              palabras=excluded.palabras,embedding=excluded.embedding""",
-                filas,
-            )
+        nuevo = insert(Documento).values(filas)
+        actualizar = nuevo.on_conflict_do_update(
+            index_elements=[Documento.sku],
+            set_={
+                campo: nuevo.excluded[campo]
+                for campo in ("nombre", "version", "palabras", "embedding")
+            },
+        )
+        with connection() as session:
+            session.execute(actualizar)
     return len(cambios)
 
 

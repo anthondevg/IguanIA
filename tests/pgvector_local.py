@@ -4,12 +4,13 @@ import json
 
 from backend.busqueda.hibrida import rankings
 from backend.busqueda.indice import DIMENSIONES, VERSION
-from backend.database import conectar
+from backend.database import connection
 from tests.postgres import base_temporal
 
 
 def ejecutar():
-    with base_temporal(), conectar() as conn:
+    with base_temporal(), connection() as session:
+        conn = session.connection().connection.driver_connection
         conn.execute(
             f"CREATE TEMP TABLE iguania_productos (sku text,nombre text,version text,palabras tsvector,embedding vector({DIMENSIONES})) ON COMMIT DROP"
         )
@@ -28,7 +29,7 @@ def ejecutar():
         )
         conn.execute("ANALYZE iguania_productos")
         conn.execute("SET LOCAL enable_seqscan=off")
-        lexico, vecinos = rankings(conn, "cemento", vector, exacta=True)
+        lexico, vecinos = rankings(session, "cemento", json.loads(vector), exacta=True)
         assert lexico and vecinos[0][0] == "1" and vecinos[0][2] > 0.99
         # Ejercitar HNSW con vecinos distintos, en lugar de 999 duplicados.
         conn.execute("DROP INDEX pg_temp.iguania_productos_embedding_idx")
@@ -39,7 +40,7 @@ def ejecutar():
         conn.execute(
             "CREATE INDEX ON iguania_productos USING hnsw(embedding vector_cosine_ops)"
         )
-        _, vecinos = rankings(conn, "cemento", vector, exacta=False)
+        _, vecinos = rankings(session, "cemento", json.loads(vector), exacta=False)
         assert vecinos and vecinos[0][2] >= 0.999  # HNSW es aproximado.
         print(
             "PostgreSQL + pgvector: recuperación correcta sobre 1000 filas sintéticas."

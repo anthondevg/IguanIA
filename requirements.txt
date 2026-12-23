@@ -6,3 +6,7 @@ reportlab==4.4.9
 httpx>=0.28,<1
 openai==2.54.0
 psycopg[binary]==3.3.11
+SQLAlchemy==2.0.59
+alembic==1.20.1
+pgvector==0.5.1
+websockets==17.4
