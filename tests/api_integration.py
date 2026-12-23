@@ -1,15 +1,14 @@
 import asyncio
 import io
-import os
-import tempfile
 
 import httpx
 from openpyxl import Workbook
 
+from tests.postgres import base_temporal
+
 
 async def test():
-    with tempfile.TemporaryDirectory() as folder:
-        os.environ["IGUANIA_DB"] = os.path.join(folder, "test.db")
+    with base_temporal():
         from api import app
 
         async with httpx.AsyncClient(

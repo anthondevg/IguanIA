@@ -32,9 +32,9 @@ Cada funcionalidad expone su contrato en `index.ts`. Cotizaciones consume el con
 
 ## Tres decisiones que vale la pena discutir
 
-**Quién controla la transacción.** [database.py](backend/database.py) ejecuta `BEGIN IMMEDIATE` antes de leer precios. Si otro escritor intenta actualizar el catálogo durante la aprobación, tiene que esperar o recibe un error de bloqueo. La conexión confirma al terminar y revierte ante una excepción. Abrir otra conexión dentro de cada método rompería esta garantía. Por eso el PDF se genera fuera de esa operación de escritura.
+**Quién controla la transacción.** [repository.py](backend/quotes/repository.py) ejecuta `SELECT … FOR SHARE` al leer los precios. Si otro escritor intenta actualizar esos mismos productos durante la aprobación, tiene que esperar o recibe un error de bloqueo. La conexión confirma al terminar y revierte ante una excepción. Abrir otra conexión dentro de cada método rompería esta garantía. Por eso el PDF se genera fuera de esa operación de escritura.
 
-**Qué depende de qué.** El contrato `ApprovalRepository` vive junto al caso de uso. El servicio conoce dos operaciones y desconoce SQLite. Compara la clase real con `MemoryRepository` en [test_rules.py](tests/test_rules.py). Ambas satisfacen el mismo contrato sin herencia. La lectura sencilla del catálogo llama directamente al repositorio porque no necesita orquestar reglas adicionales.
+**Qué depende de qué.** El contrato `ApprovalRepository` vive junto al caso de uso. El servicio conoce dos operaciones y desconoce PostgreSQL. Compara la clase real con `MemoryRepository` en [test_rules.py](tests/test_rules.py). Ambas satisfacen el mismo contrato sin herencia. La lectura sencilla del catálogo llama directamente al repositorio porque no necesita orquestar reglas adicionales.
 
 **Qué estado guardar.** [draft.ts](frontend/features/quotes/draft.ts) calcula el total y la primera línea pendiente a partir de las líneas. El hook selecciona los precios históricos mientras exista una aprobación. Editar o duplicar vuelve a usar el catálogo actual. Un cambio de puerto cambia el almacenamiento local del navegador.
 
@@ -54,7 +54,7 @@ Para actualizar la versión del lanzador tras editar React, ejecuta `npm run bui
 
 [clarification.ts](frontend/features/quotes/clarification.ts) distingue tres situaciones. Una respuesta con un único candidato modifica la línea pendiente y conserva su cantidad. Una medida sin candidato único mantiene la pregunta. Un pedido nuevo se envía al intérprete normal.
 
-[aliases.py](backend/catalog/aliases.py) guarda el término normalizado, la referencia y el nombre revisado en SQLite. La propuesta y la aprobación son acciones separadas. [parser.py](backend/catalog/parser.py) intenta resolver el pedido con el catálogo antes de recurrir al vocabulario aprobado. No se entrena un modelo con las conversaciones.
+[aliases.py](backend/catalog/aliases.py) guarda el término normalizado, la referencia y el nombre revisado en PostgreSQL. La propuesta y la aprobación son acciones separadas. [parser.py](backend/catalog/parser.py) intenta resolver el pedido con el catálogo antes de recurrir al vocabulario aprobado. No se entrena un modelo con las conversaciones.
 
 [tests/api_integration.py](tests/api_integration.py) recorre el ciclo de vida de la propuesta en una base temporal. [tests/browser.mjs](tests/browser.mjs) verifica la interacción móvil, la aprobación del término y su uso en otro pedido.
 
@@ -66,7 +66,7 @@ El esquema que recibe OpenAI está en español. En el límite HTTP se conservan 
 
 1. **Extracción.** [extraction.py](backend/ai/extraction.py) usa Responses API y un esquema Pydantic. El modelo recibe instrucciones y el mensaje actual. El esquema representa una cantidad desconocida con `null`. No contiene campos para precios ni para autorizar ventas.
 2. **Validación.** [service.py](backend/ai/service.py) exige fragmentos literales en orden. Una estructura válida todavía puede omitir productos o interpretar mal cantidades. La búsqueda por palabras y alias solo propone referencias del comercio. Se contrastan fracciones explícitas con el nombre de catálogo. El uso técnico requiere comprobación humana.
-3. **Revisión.** [AiReview.tsx](frontend/features/quotes/AiReview.tsx) compara el mensaje con las líneas, exige cantidades enteras y permite aplazar la elección de SKU. La aprobación vuelve a consultar los precios de SQLite.
+3. **Revisión.** [AiReview.tsx](frontend/features/quotes/AiReview.tsx) compara el mensaje con las líneas, exige cantidades enteras y permite aplazar la elección de SKU. La aprobación vuelve a consultar los precios de PostgreSQL.
 4. **Evaluación.** [eval_iggy.py](tests/eval_iggy.py) compara IA y reglas contra cantidades y conjuntos de candidatos esperados por pedido completo. No evalúa la compatibilidad técnica, la exactitud de todos los atributos ni la calidad en producción. El SDK usa `store=False`, sin reintentos automáticos. Una respuesta inválida conserva el mensaje para corregirlo o usar el flujo local.
 
 
@@ -89,7 +89,7 @@ Sigue [agente.py](backend/ai/agente.py) en este orden.
 
 1. `HERRAMIENTA` publica el contrato de `buscar_productos` mediante el esquema de `PedidoExtraido`. El modelo solo conoce esta operación de lectura.
 2. `ejecutar_bucle` distingue solicitudes de función y respuestas finales. Conserva los eventos del turno y relaciona cada resultado con su solicitud mediante `call_id`. Como se usa `store=False`, el backend reenvía el contexto explícitamente.
-3. `ejecutar_herramienta` valida el nombre y los argumentos, busca en una copia del catálogo local y devuelve únicamente los candidatos por fragmento. El modelo puede ensayar un sinónimo ante un resultado vacío, conservando atributos y cantidad.
+3. `ejecutar_herramienta` valida el nombre y los argumentos, busca en una copia del catálogo y devuelve únicamente los candidatos por fragmento. El modelo puede ensayar un sinónimo ante un resultado vacío, conservando atributos y cantidad.
 4. `finalizar` comprueba que cada SKU pertenece a los candidatos de esa línea. El modelo puede ordenar alternativas o abstenerse. El vendedor elige y Python vuelve a verificar el precio al aprobar.
 
 La validación detecta omisiones entre las búsquedas y la respuesta final. Si el modelo omitió un producto desde la primera lectura, el vendedor debe detectarlo al comparar con el original. Con el índice habilitado, buscar_productos usa búsqueda híbrida. Los fragmentos literales idénticos no se distinguen como líneas separadas en este modo.
@@ -102,7 +102,7 @@ Para ver una ejecución sin coste, corre `python -m unittest tests.test_agente -
 1. **Indexación**. En `backend/busqueda/indice.py`, cada nombre se amplía con vocabulario de búsqueda cuando corresponde. Por ejemplo, «adhesivo» incorpora «pegamento» y «cola». PostgreSQL guarda el SKU, nombre original, versión, texto normalizado como tsvector en español y un embedding de 1536 dimensiones de text-embedding-3-small. Si cambia el vocabulario, incrementa VERSION y sincroniza de nuevo.
 2. **Consulta**. En `backend/busqueda/hibrida.py`, los códigos exactos y alias aprobados evitan la llamada de embeddings. Para el resto se vectorizan la consulta y el uso con el mismo modelo. PostgreSQL recupera hasta 30 candidatos por palabras (índice GIN) y otros 30 por distancia coseno con pgvector. Hasta 1000 productos se comparan todos los vectores. Para catálogos mayores se permite al planificador usar HNSW, que acelera la búsqueda a cambio de poder omitir vecinos.
 3. **Selección**. Se descartan referencias obsoletas, medidas incompatibles y algunas categorías incorrectas. El umbral semántico de 0,42 es experimental. RRF suma `1 / (60 + posición)` por cada lista donde aparece el SKU. Así se combinan posiciones sin asumir que las puntuaciones de texto y coseno usan la misma escala. Se devuelven hasta cinco candidatos al agente y el operador decide.
-4. **Límites**. SQLite sigue siendo la fuente de precios y productos. Se carga el catálogo al comenzar cada solicitud para validar nombres, medidas y disponer de búsqueda local si falla PostgreSQL o la API de embeddings. Un producto nuevo puede faltar hasta sincronizar. Para crecer conviene consultar por SKU y medir la latencia con un catálogo representativo.
+4. **Límites**. PostgreSQL sigue siendo la fuente de precios y productos. Se carga el catálogo al comenzar cada solicitud para validar nombres, medidas y disponer de búsqueda local si falla el índice o la API de embeddings tras cargar el catálogo. Un producto nuevo puede faltar hasta sincronizar. Para crecer conviene consultar por SKU y medir la latencia con un catálogo representativo.
 
 ### Primera comparación
 

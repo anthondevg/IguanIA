@@ -1,6 +1,5 @@
-"""PostgreSQL de desarrollo en Windows o conexión a una instancia dedicada."""
+"""PostgreSQL de desarrollo en Windows para pruebas y migración."""
 
-import os
 import secrets
 import subprocess
 from pathlib import Path
@@ -54,10 +53,7 @@ def iniciar():
             )
 
 
-def conectar():
-    dsn = os.getenv("IGUANIA_PG_DSN")
-    if dsn:
-        return psycopg.connect(dsn, connect_timeout=4)
+def conectar_local():
     iniciar()
     return psycopg.connect(
         host="127.0.0.1",

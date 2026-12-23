@@ -6,7 +6,7 @@ La prioridad actual es la IA aplicada en modo asistido. Las siete etapas y sus c
 
 | Etapa | Disponible | Pendiente |
 | --- | --- | --- |
-| 1 | FastAPI y SQLite locales | Supabase, roles y pruebas entre dos comercios |
+| 1 | FastAPI, esquema PostgreSQL y migración probada localmente | Verificar en Supabase, roles y pruebas entre dos comercios |
 | 2 | Catálogo, Excel y CSV | Verificación con 1.000 referencias |
 | 3 | Pedido editable, historial, PDF y comprobación de precios | Historial por cliente y revisiones |
 | 4 | Extracción con OpenAI, Tool Calling de solo lectura, búsqueda híbrida con pgvector y RRF, alias revisados y primera evaluación | Validación independiente con 200 casos |

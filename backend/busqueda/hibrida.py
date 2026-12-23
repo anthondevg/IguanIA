@@ -11,9 +11,9 @@ from openai import OpenAIError
 
 from backend.catalog.parser import compatible_size
 from backend.catalog.text import normalize
+from backend.database import conectar
 
 from .indice import VERSION, vectores
-from .postgres import DATOS, conectar
 
 logger = logging.getLogger(__name__)
 MIN_SIMILITUD = 0.42
@@ -162,6 +162,4 @@ class Buscador:
 
 
 def habilitado():
-    return os.getenv("IGUANIA_HIBRIDA", "1") == "1" and bool(
-        os.getenv("IGUANIA_PG_DSN") or (DATOS / "PG_VERSION").exists()
-    )
+    return os.getenv("IGUANIA_HIBRIDA", "1") == "1"

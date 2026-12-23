@@ -4,12 +4,12 @@ import json
 
 from backend.busqueda.hibrida import rankings
 from backend.busqueda.indice import DIMENSIONES, VERSION
-from backend.busqueda.postgres import conectar
+from backend.database import conectar
+from tests.postgres import base_temporal
 
 
 def ejecutar():
-    with conectar() as conn:
-        conn.execute("CREATE EXTENSION IF NOT EXISTS vector")
+    with base_temporal(), conectar() as conn:
         conn.execute(
             f"CREATE TEMP TABLE iguania_productos (sku text,nombre text,version text,palabras tsvector,embedding vector({DIMENSIONES})) ON COMMIT DROP"
         )
@@ -31,7 +31,7 @@ def ejecutar():
         lexico, vecinos = rankings(conn, "cemento", vector, exacta=True)
         assert lexico and vecinos[0][0] == "1" and vecinos[0][2] > 0.99
         # Ejercitar HNSW con vecinos distintos, en lugar de 999 duplicados.
-        conn.execute("DROP INDEX iguania_productos_embedding_idx")
+        conn.execute("DROP INDEX pg_temp.iguania_productos_embedding_idx")
         conn.execute("""
             UPDATE iguania_productos SET embedding =
               (ARRAY[1::real,((sku::int-1)/1000.0)::real] || array_fill(0::real,ARRAY[1534]))::vector

@@ -30,3 +30,5 @@ outputs/
 .idea/
 .DS_Store
 Thumbs.db
+
+supabase/.temp/

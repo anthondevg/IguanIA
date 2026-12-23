@@ -10,9 +10,10 @@ def list_products() -> list[dict]:
 
 
 def save_products(products: list[Product]) -> None:
-    with connection(write=True) as conn:
-        conn.executemany(
-            "INSERT OR REPLACE INTO products(sku,name,cents) VALUES(?,?,?)",
+    with connection() as conn, conn.cursor() as cursor:
+        cursor.executemany(
+            """INSERT INTO products(sku,name,cents) VALUES(%s,%s,%s)
+            ON CONFLICT(sku) DO UPDATE SET name=excluded.name, cents=excluded.cents""",
             [
                 (product.sku.upper(), product.name.strip(), product.cents)
                 for product in products

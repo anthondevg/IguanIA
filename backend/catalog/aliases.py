@@ -67,11 +67,13 @@ def propose(body: Proposal) -> None:
         raise BusinessError(
             "Indica un solo nombre local, sin cantidades ni datos de clientes."
         )
-    with connection(write=True) as conn:
-        products = [dict(row) for row in conn.execute("SELECT sku,name FROM products")]
+    with connection() as conn:
+        products = [
+            dict(row) for row in conn.execute("SELECT sku,name FROM products FOR SHARE")
+        ]
         name = validate(phrase, body.sku, products)
         cursor = conn.execute(
-            "INSERT OR IGNORE INTO aliases(phrase,sku,product_name) VALUES(?,?,?)",
+            "INSERT INTO aliases(phrase,sku,product_name) VALUES(%s,%s,%s) ON CONFLICT(phrase) DO NOTHING",
             (phrase, body.sku, name),
         )
         if not cursor.rowcount:
@@ -81,19 +83,22 @@ def propose(body: Proposal) -> None:
 
 
 def decide(alias_id: int, decision: Decision) -> None:
-    with connection(write=True) as conn:
-        row = conn.execute("SELECT * FROM aliases WHERE id=?", (alias_id,)).fetchone()
+    with connection() as conn:
+        row = conn.execute(
+            "SELECT * FROM aliases WHERE id=%s FOR UPDATE", (alias_id,)
+        ).fetchone()
         if not row:
             raise BusinessError("El término ya no existe.")
         if decision.action == "remove":
-            conn.execute("DELETE FROM aliases WHERE id=?", (alias_id,))
+            conn.execute("DELETE FROM aliases WHERE id=%s", (alias_id,))
             return
         products = [
-            dict(product) for product in conn.execute("SELECT sku,name FROM products")
+            dict(product)
+            for product in conn.execute("SELECT sku,name FROM products FOR SHARE")
         ]
         name = validate(row["phrase"], row["sku"], products)
         if name != row["product_name"]:
             raise BusinessError(
                 "El nombre del producto cambió. Quita el término y vuelve a proponerlo."
             )
-        conn.execute("UPDATE aliases SET approved=1 WHERE id=?", (alias_id,))
+        conn.execute("UPDATE aliases SET approved=1 WHERE id=%s", (alias_id,))

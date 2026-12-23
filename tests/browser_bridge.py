@@ -1,16 +1,15 @@
 import asyncio
 import base64
 import json
-import os
 import sys
-import tempfile
 
 import httpx
 
+from tests.postgres import base_temporal
+
 
 async def test():
-    with tempfile.TemporaryDirectory() as folder:
-        os.environ["IGUANIA_DB"] = os.path.join(folder, "test.db")
+    with base_temporal():
         from api import app
         from backend.ai import routes
         from backend.ai.extraction import ProviderUnavailable

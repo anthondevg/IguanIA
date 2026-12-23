@@ -6,4 +6,3 @@ reportlab==4.4.9
 httpx>=0.28,<1
 openai==2.54.0
 psycopg[binary]==3.3.11
-pgserver==0.1.4; sys_platform == "win32" and python_version == "3.12"

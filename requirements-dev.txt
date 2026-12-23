@@ -1,0 +1,2 @@
+-r requirements.txt
+pgserver==0.1.4; sys_platform == "win32" and python_version == "3.12"

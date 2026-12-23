@@ -1,6 +1,6 @@
 # IguanIA
 
-Aplicación local de cotizaciones para una ferretería. Usa React y TypeScript en el navegador, FastAPI en el servidor y SQLite para guardar productos y presupuestos aprobados.
+Aplicación local de cotizaciones para una ferretería. Usa React y TypeScript en el navegador, FastAPI en el servidor y PostgreSQL de Supabase para productos, alias, presupuestos y embeddings.
 
 [Recorrido de una cotización por el código](ARQUITECTURA.md)
 
@@ -16,7 +16,7 @@ El modelo por defecto es `gpt-4.1-mini` y se puede cambiar con `IGUANIA_MODEL`. 
 
 ## Consultar catálogo con IA
 
-Escribe «Necesito dos tubos de PVC y tres cabillas de media» y pulsa **Consultar catálogo con IA**. En la revisión verás los términos buscados, los SKU encontrados y el número de llamadas al modelo. Los precios proceden del catálogo local y debes elegir cada referencia.
+Escribe «Necesito dos tubos de PVC y tres cabillas de media» y pulsa **Consultar catálogo con IA**. En la revisión verás los términos buscados, los SKU encontrados y el número de llamadas al modelo. Los precios proceden del catálogo de la tienda y debes elegir cada referencia.
 
 Este modo envía a OpenAI el mensaje y los nombres y códigos de los productos candidatos. La herramienta no devuelve precios ni el historial de clientes. Cada turno consume una llamada del límite horario. Hay un máximo de tres turnos y seis búsquedas de materiales por solicitud. La evaluación opcional `python -m tests.eval_agente` utiliza datos ficticios y hasta tres turnos de modelo y, con el índice activo, hasta seis llamadas de embeddings facturables fuera del límite HTTP.
 
@@ -24,13 +24,20 @@ Este modo envía a OpenAI el mensaje y los nombres y códigos de los productos c
 
 ## Búsqueda híbrida de Iggy
 
-1. Instala las dependencias de requirements.txt en el entorno virtual y configura OPENAI_API_KEY. Para desarrollo en Windows con Python 3.12 se incluye PostgreSQL con pgvector vía pgserver. Se guarda en work/busqueda y escucha en 127.0.0.1, puerto 55439. Para usar un servidor propio, configura IGUANIA_PG_DSN con una base dedicada por tienda que permita crear la extensión vector. La sincronización elimina del índice los SKU ausentes en SQLite.
+1. Configura PostgreSQL como se explica abajo y define OPENAI_API_KEY en el servidor.
 2. En **Catálogo → Búsqueda híbrida → Actualizar índice con OpenAI** crea el índice y repite al añadir, renombrar o retirar productos. También puedes ejecutar `python -m backend.busqueda.indice`. Cada lote de hasta 100 nombres nuevos o modificados, con su vocabulario de búsqueda, se envía a OpenAI. Cambiar precios no genera embeddings.
 3. Prueba «Necesito algo para pegar tubos de plástico» con **Consultar catálogo con IA**. Abre **Ver rankings** en la revisión. Cada consulta semántica envía el texto de búsqueda y su uso a OpenAI. Los embeddings son facturables y cada llamada desde la aplicación cuenta para el límite horario. Los comandos de consola no tienen ese límite.
 
-Enter sigue siendo local. Para desactivar la búsqueda híbrida inicia el servidor con IGUANIA_HIBRIDA=0. Puedes detener PostgreSQL de desarrollo con `python -m backend.busqueda.postgres stop`. Volverá a iniciarse al consultar el índice.
+Enter sigue siendo local. Para desactivar la búsqueda híbrida inicia el servidor con IGUANIA_HIBRIDA=0. Las reglas locales evitan llamadas a OpenAI, pero aún necesitan la base de datos.
 
 Prueba de integración sin OpenAI con `python -m tests.pgvector_local`. Para comparar los cuatro métodos usa `python -m tests.eval_hibrida` con el catálogo inicial indexado y la clave configurada. Esta evaluación consume una llamada de embeddings.
+
+## Configurar Supabase antes de arrancar
+
+1. En un proyecto de desarrollo dedicado, aplica [la migración](supabase/migrations/20261223182452_iguania.sql) en una sola transacción. Crea un esquema privado para una tienda y activa pgvector. FastAPI usa psycopg y el propietario del esquema. El navegador solo habla con FastAPI. La autenticación de vendedores y el aislamiento entre tiendas siguen pendientes.
+2. Guarda la URI de conexión de PostgreSQL en la variable IGUANIA_PG_DSN o en el archivo privado `work/supabase.dsn` en una sola línea. Usa la conexión directa o el pooler de sesión del panel Connect. Evita incluirla en Git o en variables VITE. [Guía de conexiones](https://supabase.com/docs/guides/database/connecting-to-postgres).
+3. Para migrar la instalación anterior, detén las escrituras en la versión antigua. Instala requirements-dev.txt en el entorno virtual y ejecuta `python -m backend.migrar` desde la raíz. Si el archivo original tenía otra ruta usa `--origen RUTA`. Lee SQLite en modo de solo lectura y recupera los vectores vigentes del PostgreSQL local si existe. Comprueba filas y contenido antes de confirmar la copia y rechaza un destino con datos. Conserva los originales. Si faltan vectores, actualiza el índice desde Catálogo.
+4. En una instalación nueva sin datos anteriores, omite la copia e importa el catálogo desde la interfaz.
 
 ## Inicio rápido en Windows
 
@@ -53,12 +60,13 @@ En una segunda terminal ejecuta `npm run dev`. Abre la dirección que muestra Vi
 
 ## Pruebas
 
-Instala Chrome para la prueba de navegador. Estos comandos usan bases de datos temporales.
+Instala Chrome y requirements-dev.txt en Windows con Python 3.12. Las pruebas de integración y navegador usan esquemas temporales en PostgreSQL local, sin tocar Supabase. Para detener ese servidor ejecuta `python -m backend.busqueda.postgres stop`.
 
 ```powershell
 $env:PYTHON = (Resolve-Path .\.venv\Scripts\python.exe).Path
 & $env:PYTHON -m unittest discover -s tests -v
 & $env:PYTHON -m tests.api_integration
+& $env:PYTHON -m tests.migracion
 npm run build
 npm test
 ```
@@ -78,6 +86,6 @@ La revisión es manual y local. Cualquier persona con acceso a la aplicación pu
 
 ## Datos y límites
 
-Usa datos ficticios y archivos CSV o XLSX de confianza. La importación actualiza productos por SKU. El catálogo y el historial se guardan en `iguania.sqlite` o en la ruta indicada por `IGUANIA_DB`. Cada origen del navegador conserva su propio borrador. Al duplicar un presupuesto se aplican precios actuales. El PDF original conserva los aprobados.
+Usa datos ficticios y archivos CSV o XLSX de confianza. La importación actualiza productos por SKU. El catálogo y el historial se guardan en el esquema privado `iguania`. Cada origen del navegador conserva su propio borrador. Al duplicar un presupuesto se aplican precios actuales. El PDF original conserva los aprobados.
 
 La demo trabaja en USD para una sola tienda, sin autenticación. Mantenla en la interfaz local. El asistente busca coincidencias mediante reglas y requiere revisar las referencias antes de aprobar.

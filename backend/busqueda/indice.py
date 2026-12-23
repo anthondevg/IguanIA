@@ -5,8 +5,7 @@ import json
 from openai import OpenAI
 
 from backend.catalog.text import normalize
-
-from .postgres import conectar
+from backend.database import conectar
 
 MODELO = "text-embedding-3-small"
 DIMENSIONES = 1536
@@ -29,28 +28,9 @@ def vectores(textos: list[str]) -> list[str]:
     return [json.dumps(item.embedding) for item in sorted(datos, key=lambda d: d.index)]
 
 
-def crear_indice(conn):
-    conn.execute("CREATE EXTENSION IF NOT EXISTS vector")
-    conn.execute(f"""
-    CREATE TABLE IF NOT EXISTS iguania_productos (
-        sku text PRIMARY KEY,
-        nombre text NOT NULL,
-        version text NOT NULL,
-        palabras tsvector NOT NULL,
-        embedding vector({DIMENSIONES}) NOT NULL
-    )""")
-    conn.execute(
-        "CREATE INDEX IF NOT EXISTS iguania_texto ON iguania_productos USING gin(palabras)"
-    )
-    conn.execute(
-        "CREATE INDEX IF NOT EXISTS iguania_vector ON iguania_productos USING hnsw(embedding vector_cosine_ops)"
-    )
-
-
 def sincronizar(productos: list[dict], generar=vectores) -> int:
     actuales = {p["sku"]: p["name"] for p in productos}
     with conectar() as conn:
-        crear_indice(conn)
         previos = dict(
             conn.execute(
                 "SELECT sku,nombre FROM iguania_productos WHERE version=%s", (VERSION,)
@@ -75,12 +55,6 @@ def sincronizar(productos: list[dict], generar=vectores) -> int:
               palabras=excluded.palabras,embedding=excluded.embedding""",
                 filas,
             )
-    with conectar() as conn:
-        conn.execute(
-            "DELETE FROM iguania_productos WHERE NOT (sku=ANY(%s::text[]))",
-            (list(actuales),),
-        )
-        conn.execute("ANALYZE iguania_productos")
     return len(cambios)
 
 

@@ -1,9 +1,15 @@
-import os
-import sqlite3
-from collections.abc import Iterator
-from contextlib import closing, contextmanager
+"""Conexiones de FastAPI al esquema privado de IguanIA."""
 
-db_path = os.getenv("IGUANIA_DB", "iguania.sqlite")
+import os
+from contextlib import contextmanager
+from pathlib import Path
+
+import psycopg
+from psycopg import sql
+from psycopg.rows import dict_row
+
+ROOT = Path(__file__).resolve().parents[1]
+SCHEMA = "iguania"
 INITIAL_PRODUCTS = [
     ("CE42", "Cemento gris Portland 42,5 kg", 900),
     ("CA12", "Cabilla ½″ · 12 m", 800),
@@ -18,30 +24,42 @@ INITIAL_PRODUCTS = [
 ]
 
 
-@contextmanager
-def connection(*, write: bool = False) -> Iterator[sqlite3.Connection]:
-    """Una conexión por operación. El bloque confirma los cambios o los revierte si hay un error."""
-    with closing(sqlite3.connect(db_path)) as conn:
-        conn.row_factory = sqlite3.Row
-        with conn:
-            if write:
-                conn.execute("BEGIN IMMEDIATE")
-            yield conn
-
-
-def initialize() -> None:
-    with connection() as conn:
-        conn.executescript("""
-        CREATE TABLE IF NOT EXISTS products(sku TEXT PRIMARY KEY,name TEXT,cents INTEGER);
-        CREATE TABLE IF NOT EXISTS aliases(
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            phrase TEXT NOT NULL UNIQUE,
-            sku TEXT NOT NULL,
-            product_name TEXT NOT NULL,
-            approved INTEGER NOT NULL DEFAULT 0 CHECK(approved IN (0,1))
-        );
-        CREATE TABLE IF NOT EXISTS quotes(id INTEGER PRIMARY KEY,customer TEXT,created TEXT,items TEXT,total INTEGER);
-        """)
-        conn.executemany(
-            "INSERT OR IGNORE INTO products VALUES(?,?,?)", INITIAL_PRODUCTS
+def abrir():
+    dsn = os.getenv("IGUANIA_PG_DSN")
+    archivo = ROOT / "work" / "supabase.dsn"
+    if not dsn and archivo.exists():
+        dsn = archivo.read_text(encoding="utf8").strip()
+    if dsn:
+        return psycopg.connect(
+            dsn, connect_timeout=10, sslmode="require", prepare_threshold=None
         )
+    raise RuntimeError(
+        "Configura IGUANIA_PG_DSN o work/supabase.dsn. Consulta README.md."
+    )
+
+
+@contextmanager
+def conectar():
+    with abrir() as conn:
+        conn.execute(
+            sql.SQL("SET LOCAL search_path = {}, extensions, public").format(
+                sql.Identifier(SCHEMA)
+            )
+        )
+        if conn.execute("SELECT current_schema()").fetchone()[0] != SCHEMA:
+            raise RuntimeError(
+                "Falta el esquema de IguanIA. Aplica la migración de Supabase."
+            )
+        yield conn
+
+
+@contextmanager
+def connection():
+    with conectar() as conn:
+        conn.row_factory = dict_row
+        yield conn
+
+
+def initialize():
+    with conectar() as conn:
+        conn.execute("SELECT 1 FROM products LIMIT 0")
